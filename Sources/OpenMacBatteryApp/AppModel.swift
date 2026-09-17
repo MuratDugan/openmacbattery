@@ -7,6 +7,7 @@ enum TimeRange: String, CaseIterable, Identifiable {
     case h1 = "1h"
     case h6 = "6h"
     case h24 = "24h"
+    case today = "today"
     case d7 = "7d"
     case d30 = "30d"
 
@@ -15,7 +16,8 @@ enum TimeRange: String, CaseIterable, Identifiable {
         switch self {
         case .h1: return "Last hour"
         case .h6: return "Last 6 hours"
-        case .h24: return "Today"
+        case .h24: return "Last 24 hours"
+        case .today: return "Today"
         case .d7: return "This week"
         case .d30: return "This month"
         }
@@ -25,6 +27,7 @@ enum TimeRange: String, CaseIterable, Identifiable {
         case .h1: return "the previous hour"
         case .h6: return "the previous 6 hours"
         case .h24: return "the previous 24 hours"
+        case .today: return "yesterday"
         case .d7: return "the previous week"
         case .d30: return "the previous month"
         }
@@ -38,15 +41,38 @@ enum TimeRange: String, CaseIterable, Identifiable {
         case .h1: return 3600
         case .h6: return 6 * 3600
         case .h24: return 86400
+        case .today: return 86400
         case .d7: return 7 * 86400
         case .d30: return 30 * 86400
         }
     }
+
+    func dateRange(now: Date = Date()) -> DateRange {
+        if self == .today {
+            return DateRange.today(now: now)
+        }
+        return DateRange.since(seconds, now: now)
+    }
+
+    func previousDateRange(current: DateRange) -> DateRange {
+        if self == .today {
+            let currentStart = Date(timeIntervalSince1970: TimeInterval(current.from))
+            let previousStart = Calendar.current.date(byAdding: .day, value: -1, to: currentStart)
+                ?? currentStart.addingTimeInterval(-24 * 60 * 60)
+            return DateRange(
+                from: Int64(previousStart.timeIntervalSince1970),
+                to: current.from - 1
+            )
+        }
+        return DateRange(from: current.from - seconds, to: current.from - 1)
+    }
+
     var bucketSeconds: Int {
         switch self {
         case .h1: return 60
         case .h6: return 5 * 60
         case .h24: return 10 * 60
+        case .today: return 10 * 60
         case .d7: return 60 * 60
         case .d30: return 4 * 60 * 60
         }
@@ -102,7 +128,7 @@ struct AppNarrative {
     let peakDay: Date?
 }
 
-/// Önceki periyodun aynı uzunluğa göre karşılaştırması.
+/// One app's energy compared with the equivalent previous period.
 struct PeriodCompare {
     let currentTotalEnergy: Int64
     let previousTotalEnergy: Int64
@@ -145,7 +171,7 @@ final class AppModel: ObservableObject {
     @Published var sparklines: [String: [Double]] = [:]
     @Published var hero = HeroSummary(firstPercent: nil, lastPercent: nil, onBatterySeconds: 0, onAcSeconds: 0, sleepSeconds: 0, topThree: [], totalUserEnergy: 0)
     @Published var narrative: AppNarrative? = nil
-    @Published var compare = PeriodCompare(currentTotalEnergy: 0, previousTotalEnergy: 0, hasPrevious: false)
+    @Published var appComparisons: [String: PeriodCompare] = [:]
     @Published var anomalies: [String: AppAnomaly] = [:]
     let live = LiveState()
     @Published var avgWatts1h: Double? = nil              // son 1 saatlik ortalama gerçek W
@@ -170,7 +196,7 @@ final class AppModel: ObservableObject {
         let sparklines: [String: [Double]]
         let hero: HeroSummary
         let totalUserEnergy: Int64
-        let compare: PeriodCompare
+        let appComparisons: [String: PeriodCompare]
         let anomalies: [String: AppAnomaly]
         let stats: DBStats
         let avgWatts1h: Double?
@@ -268,7 +294,10 @@ final class AppModel: ObservableObject {
         reloadTask?.cancel()
         loading = true
 
-        let seconds = range.seconds
+        let selectedRange = range
+        let selectedDateRange = range.dateRange()
+        let comparisonDateRange = range.previousDateRange(current: selectedDateRange)
+        let periodSeconds = max(1, selectedDateRange.to - selectedDateRange.from + 1)
         let bucketSeconds = range.bucketSeconds
         let onBattery = onBattery
         let showSystem = showSystem
@@ -277,7 +306,9 @@ final class AppModel: ObservableObject {
             do {
                 let data = try await Task.detached(priority: .utility) {
                     try Self.loadReloadData(
-                        seconds: seconds,
+                        dateRange: selectedDateRange,
+                        comparisonDateRange: comparisonDateRange,
+                        periodSeconds: periodSeconds,
                         bucketSeconds: bucketSeconds,
                         onBattery: onBattery,
                         showSystem: showSystem,
@@ -285,7 +316,8 @@ final class AppModel: ObservableObject {
                     )
                 }.value
                 guard !Task.isCancelled else { return }
-                guard let self, self.reloadGeneration == generation else { return }
+                guard let self, self.reloadGeneration == generation,
+                      self.range == selectedRange else { return }
                 self.apply(data, generation: generation)
             } catch {
                 guard !Task.isCancelled, let self, self.reloadGeneration == generation else { return }
@@ -296,7 +328,9 @@ final class AppModel: ObservableObject {
     }
 
     private nonisolated static func loadReloadData(
-        seconds: Int64,
+        dateRange: DateRange,
+        comparisonDateRange: DateRange,
+        periodSeconds: Int64,
         bucketSeconds: Int,
         onBattery: Bool,
         showSystem: Bool,
@@ -304,7 +338,7 @@ final class AppModel: ObservableObject {
     ) throws -> ReloadData {
         let db = try Database(path: Database.defaultPath())
         let reporter = Reporter(db: db)
-        let r = DateRange.since(seconds)
+        let r = dateRange
 
         let rawRows = try reporter.allApps(range: r, onlyBattery: onBattery)
         let grouped = AppGrouping.group(rawRows)
@@ -336,7 +370,7 @@ final class AppModel: ObservableObject {
         }
 
         let sparkBuckets = 32
-        let sparkBucketSec = max(60, Int(seconds) / sparkBuckets)
+        let sparkBucketSec = max(60, Int(periodSeconds) / sparkBuckets)
         let rawSpark = try reporter.sparklineBuckets(range: r, bucketSeconds: sparkBucketSec, onlyBattery: onBattery)
         var sparkOut: [String: [Double]] = [:]
         let firstBucket = (r.from / Int64(sparkBucketSec)) * Int64(sparkBucketSec)
@@ -356,22 +390,24 @@ final class AppModel: ObservableObject {
             sparkOut[app.id] = series
         }
 
-        let prevRange = DateRange(from: r.from - seconds, to: r.from)
+        let prevRange = comparisonDateRange
         let prevByKey = (try? reporter.energyByGroupKey(range: prevRange, onlyBattery: onBattery)) ?? [:]
         let oldestSec = (try? reporter.stats().oldest) ?? nil
         let hasPrevious: Bool = {
             guard let oldestSec else { return false }
-            return oldestSec <= prevRange.from + seconds / 2
+            return oldestSec <= prevRange.from + periodSeconds / 2
         }()
-        let prevTotal = visible.reduce(Int64(0)) { total, app in
-            total + app.memberKeys.reduce(Int64(0)) { $0 + max(prevByKey[$1] ?? 0, 0) }
+        var appComparisons: [String: PeriodCompare] = [:]
+        for app in visible {
+            let previousEnergy = app.memberKeys.reduce(Int64(0)) {
+                $0 + max(prevByKey[$1] ?? 0, 0)
+            }
+            appComparisons[app.id] = PeriodCompare(
+                currentTotalEnergy: max(app.energyRaw, 0),
+                previousTotalEnergy: previousEnergy,
+                hasPrevious: hasPrevious && previousEnergy > 1000
+            )
         }
-        let curTotal = visible.reduce(Int64(0)) { $0 + max($1.energyRaw, 0) }
-        let compare = PeriodCompare(
-            currentTotalEnergy: curTotal,
-            previousTotalEnergy: prevTotal,
-            hasPrevious: hasPrevious
-        )
 
         var anomalies: [String: AppAnomaly] = [:]
         if hasPrevious {
@@ -414,7 +450,7 @@ final class AppModel: ObservableObject {
             sparklines: sparkOut,
             hero: hero,
             totalUserEnergy: totalUserEnergy,
-            compare: compare,
+            appComparisons: appComparisons,
             anomalies: anomalies,
             stats: stats,
             avgWatts1h: avgWatts1h,
@@ -431,7 +467,7 @@ final class AppModel: ObservableObject {
         sleepPeriods = data.sleepPeriods
         sparklines = data.sparklines
         hero = data.hero
-        compare = data.compare
+        appComparisons = data.appComparisons
         anomalies = data.anomalies
         stats = data.stats
         avgWatts1h = data.avgWatts1h
@@ -458,7 +494,8 @@ final class AppModel: ObservableObject {
             return
         }
 
-        let seconds = range.seconds
+        let selectedRange = range
+        let selectedDateRange = range.dateRange()
         let bucketSeconds = range.bucketSeconds
         let onBattery = onBattery
         detailTask = Task { [weak self] in
@@ -466,10 +503,9 @@ final class AppModel: ObservableObject {
                 let points = try await Task.detached(priority: .utility) {
                     let db = try Database(path: Database.defaultPath())
                     let reporter = Reporter(db: db)
-                    let range = DateRange.since(seconds)
                     return try reporter.appTimelineMulti(
                         groupKeys: app.memberKeys,
-                        range: range,
+                        range: selectedDateRange,
                         bucketSeconds: bucketSeconds,
                         onlyBattery: onBattery
                     ).map {
@@ -482,7 +518,7 @@ final class AppModel: ObservableObject {
                 }.value
                 guard !Task.isCancelled, let self,
                       self.selectedAppId == id,
-                      self.range.seconds == seconds,
+                      self.range == selectedRange,
                       self.onBattery == onBattery else { return }
                 if self.detailTimeline != points {
                     self.detailTimeline = points
@@ -515,5 +551,9 @@ final class AppModel: ObservableObject {
     /// Yüzde — atomik, app içine gömülü; race-free.
     func sharePercent(of app: GroupedApp) -> Double {
         return app.sharePercent
+    }
+
+    func comparison(of app: GroupedApp) -> PeriodCompare? {
+        appComparisons[app.id]
     }
 }

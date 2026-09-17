@@ -78,6 +78,7 @@ struct SidebarView: View {
                     ForEach(model.apps) { app in
                         AppRowView(app: app,
                                    percent: model.sharePercent(of: app),
+                                   comparison: model.comparison(of: app),
                                    sparkline: model.sparklines[app.id] ?? [],
                                    anomaly: model.anomalies[app.id])
                             .tag(app.id)
@@ -255,6 +256,7 @@ struct BatteryDetailsToolbarButton: View {
 struct AppRowView: View {
     let app: GroupedApp
     let percent: Double
+    let comparison: PeriodCompare?
     let sparkline: [Double]
     let anomaly: AppAnomaly?
 
@@ -283,6 +285,12 @@ struct AppRowView: View {
                     Text(percent < 0.1 ? "<0.1%" : String(format: "%.1f%%", percent))
                         .font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(.secondary)
+                    if let delta = comparison?.deltaPercent {
+                        Text(String(format: "%+.0f%%", delta))
+                            .font(.system(size: 10, design: .monospaced))
+                            .foregroundStyle(delta < 0 ? .green : .orange)
+                            .help("Change from previous period")
+                    }
                     if let an = anomaly {
                         Text(an.label)
                             .font(.system(size: 10))
@@ -838,13 +846,15 @@ struct HeroCard: View {
 struct CompareCard: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
-        if let delta = model.compare.deltaPercent {
+        if let app = selectedApp,
+           let comparison = model.comparison(of: app),
+           let delta = comparison.deltaPercent {
             HStack(spacing: 12) {
                 Image(systemName: delta < 0 ? "arrow.down.circle.fill" : "arrow.up.circle.fill")
                     .font(.title2)
                     .foregroundStyle(delta < 0 ? .green : .orange)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(headline(delta: delta))
+                    Text(headline(app: app, delta: delta))
                         .font(.system(size: 13, weight: .medium))
                     Text(String(format: NSLocalizedString("Compared with %@", comment: ""), NSLocalizedString(model.range.previousPeriodKey, comment: "")))
                         .font(.caption).foregroundStyle(.secondary)
@@ -853,11 +863,11 @@ struct CompareCard: View {
             }
             .padding(12)
             .background(RoundedRectangle(cornerRadius: 8).fill(.background.secondary))
-        } else if !model.compare.hasPrevious && model.stats.sampleCount > 0 {
+        } else if model.stats.sampleCount > 0 {
             HStack(spacing: 12) {
                 Image(systemName: "calendar.badge.clock")
                     .font(.title3).foregroundStyle(.secondary)
-                Text("Need a bit more data to compare with previous period")
+                Text("Need a bit more data to compare this app with the previous period")
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
             }
@@ -865,16 +875,24 @@ struct CompareCard: View {
             .background(RoundedRectangle(cornerRadius: 8).fill(.background.secondary.opacity(0.5)))
         }
     }
-    private func headline(delta: Double) -> String {
+
+    private var selectedApp: GroupedApp? {
+        guard let id = model.selectedAppId else { return nil }
+        return model.apps.first { $0.id == id }
+    }
+
+    private func headline(app: GroupedApp, delta: Double) -> String {
         let absVal = Int(delta.magnitude.rounded())
         let period = NSLocalizedString(model.range.previousPeriodKey, comment: "")
+        let detail: String
         if delta < -5 {
-            return String(format: NSLocalizedString("%lld%% less app energy than %@", comment: ""), absVal, period)
+            detail = String(format: NSLocalizedString("%lld%% less app energy than %@", comment: ""), absVal, period)
+        } else if delta > 5 {
+            detail = String(format: NSLocalizedString("%lld%% more app energy than %@", comment: ""), absVal, period)
+        } else {
+            detail = String(format: NSLocalizedString("Similar app energy to %@ (%lld%% difference)", comment: ""), period, absVal)
         }
-        if delta > 5 {
-            return String(format: NSLocalizedString("%lld%% more app energy than %@", comment: ""), absVal, period)
-        }
-        return String(format: NSLocalizedString("Similar app energy to %@ (%lld%% difference)", comment: ""), period, absVal)
+        return "\(app.displayName): \(detail)"
     }
 }
 
@@ -1082,8 +1100,15 @@ struct EnergyTimelineCard: View {
             }
         }
     }
-    private var rangeEnd: Date { model.lastRefresh }
-    private var rangeStart: Date { model.lastRefresh.addingTimeInterval(-Double(model.range.seconds)) }
+    private var selectedDateRange: DateRange {
+        model.range.dateRange(now: model.lastRefresh)
+    }
+    private var rangeStart: Date {
+        Date(timeIntervalSince1970: TimeInterval(selectedDateRange.from))
+    }
+    private var rangeEnd: Date {
+        Date(timeIntervalSince1970: TimeInterval(selectedDateRange.to))
+    }
 }
 
 struct BatteryTimelineCard: View {
@@ -1131,8 +1156,15 @@ struct BatteryTimelineCard: View {
             }
         }
     }
-    private var rangeEnd: Date { model.lastRefresh }
-    private var rangeStart: Date { model.lastRefresh.addingTimeInterval(-Double(model.range.seconds)) }
+    private var selectedDateRange: DateRange {
+        model.range.dateRange(now: model.lastRefresh)
+    }
+    private var rangeStart: Date {
+        Date(timeIntervalSince1970: TimeInterval(selectedDateRange.from))
+    }
+    private var rangeEnd: Date {
+        Date(timeIntervalSince1970: TimeInterval(selectedDateRange.to))
+    }
 }
 
 struct TopBarCard: View {

@@ -8,6 +8,7 @@
 "Last hour" = "直近1時間";
 "Last 6 hours" = "直近6時間";
 "Today" = "今日";
+"Last 24 hours" = "過去24時間";
 "This week" = "今週";
 "This month" = "今月";
 
@@ -67,6 +68,8 @@
 "battery %lld%% → %lld%%" = "バッテリー %1$lld%% → %2$lld%%";
 
 "Compared with %@" = "%@との比較";
+"yesterday" = "昨日";
+"Need a bit more data to compare this app with the previous period" = "このアプリを前の期間と比較するにはもう少しデータが必要です";
 "Need a bit more data to compare with previous period" = "前の期間と比較するにはもう少しデータが必要です";
 "%lld%% less app energy than %@" = "%2$@よりアプリのエネルギーが %1$lld%% 少ない";
 "%lld%% more app energy than %@" = "%2$@よりアプリのエネルギーが %1$lld%% 多い";
@@ -124,6 +127,7 @@
 "No visible peak means little recorded app activity in that period." = "目立つピークがない場合、その期間に記録されたアプリの活動はほとんどありません。";
 "Use the percentage and High / Medium / Low badge to compare apps. Each graph is scaled to that app's own peak, so compare rows by percentage and badge—not by graph height." = "アプリの比較にはパーセントと高 / 中 / 低のバッジを使います。各グラフはそのアプリ自身のピークを基準に拡大縮小されるため、グラフの高さではなくパーセントとバッジで比較してください。";
 "The range and On battery only filter in the toolbar change what the graphs include." = "ツールバーの期間と「バッテリー駆動時のみ」フィルターによって、グラフの対象が変わります。";
+"Change from previous period" = "前の期間からの変化";
 "App activity over time — left is earlier, right is now; taller means more energy in that period." = "時間ごとのアプリの活動 — 左が過去、右が現在。高いほどその期間のエネルギーが多いことを示します。";
 "Live watts · next update in %ds · click to refresh now" = "リアルタイムワット · 次の更新 %d 秒後 · クリックで即更新";
 

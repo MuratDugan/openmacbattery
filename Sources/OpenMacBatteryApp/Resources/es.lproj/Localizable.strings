@@ -10,6 +10,7 @@
 "Last hour" = "Última hora";
 "Last 6 hours" = "Últimas 6 horas";
 "Today" = "Hoy";
+"Last 24 hours" = "Últimas 24 horas";
 "This week" = "Esta semana";
 "This month" = "Este mes";
 
@@ -76,6 +77,8 @@
 
 /* Compare */
 "Compared with %@" = "Comparado con %@";
+"yesterday" = "ayer";
+"Need a bit more data to compare this app with the previous period" = "Se necesitan más datos para comparar esta app con el período anterior";
 "Need a bit more data to compare with previous period" = "Se necesitan más datos para comparar con el período anterior";
 "%lld%% less app energy than %@" = "%1$lld %% menos de energía de apps que %2$@";
 "%lld%% more app energy than %@" = "%1$lld %% más de energía de apps que %2$@";
@@ -138,6 +141,7 @@
 "No visible peak means little recorded app activity in that period." = "La ausencia de picos visibles indica poca actividad registrada de la app en ese periodo.";
 "Use the percentage and High / Medium / Low badge to compare apps. Each graph is scaled to that app's own peak, so compare rows by percentage and badge—not by graph height." = "Compara las apps mediante el porcentaje y la insignia Alta / Media / Baja. Cada gráfico se escala según el propio pico de la app; compara las filas por porcentaje e insignia, no por la altura del gráfico.";
 "The range and On battery only filter in the toolbar change what the graphs include." = "El periodo y el filtro Solo con batería de la barra de herramientas cambian lo que muestran los gráficos.";
+"Change from previous period" = "Cambio respecto al período anterior";
 "App activity over time — left is earlier, right is now; taller means more energy in that period." = "Actividad de las apps a lo largo del tiempo — antes a la izquierda, ahora a la derecha; más alto significa más energía en ese periodo.";
 
 /* Refresh ring */

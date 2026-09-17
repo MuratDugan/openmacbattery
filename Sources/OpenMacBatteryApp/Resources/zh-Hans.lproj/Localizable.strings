@@ -10,6 +10,7 @@
 "Last hour" = "最近一小时";
 "Last 6 hours" = "最近 6 小时";
 "Today" = "今天";
+"Last 24 hours" = "过去24小时";
 "This week" = "本周";
 "This month" = "本月";
 
@@ -78,6 +79,8 @@
 
 /* Compare card */
 "Compared with %@" = "与%@相比";
+"yesterday" = "昨天";
+"Need a bit more data to compare this app with the previous period" = "需要更多数据才能将此应用与上一时段进行比较";
 "Need a bit more data to compare with previous period" = "需要更多数据才能与之前的周期比较";
 "%lld%% less app energy than %@" = "应用能耗比%2$@少 %1$lld%%";
 "%lld%% more app energy than %@" = "应用能耗比%2$@多 %1$lld%%";
@@ -141,6 +144,7 @@
 "No visible peak means little recorded app activity in that period." = "没有明显峰值表示该时段记录到的应用活动很少。";
 "Use the percentage and High / Medium / Low badge to compare apps. Each graph is scaled to that app's own peak, so compare rows by percentage and badge—not by graph height." = "使用百分比和高 / 中 / 低标记比较应用。每个图表都按该应用自身的峰值缩放，因此应按百分比和标记比较各行，而不是按图表高度比较。";
 "The range and On battery only filter in the toolbar change what the graphs include." = "工具栏中的时间范围和“仅电池供电”筛选条件会改变图表包含的内容。";
+"Change from previous period" = "与上一时段的变化";
 "App activity over time — left is earlier, right is now; taller means more energy in that period." = "应用活动随时间变化 — 左侧较早，右侧为现在；越高表示该时段能耗越多。";
 
 /* Refresh ring */

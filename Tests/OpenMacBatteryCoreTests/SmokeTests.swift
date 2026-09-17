@@ -122,6 +122,45 @@ final class SmokeTests: XCTestCase {
                       EnergyFormatter.format(rawEnergy: 1_000_000_000, factor: 1.0).contains("J"))
     }
 
+    func testTodayDateRangeUsesLocalMidnightAndEndOfDay() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let now = Date(timeIntervalSince1970: 1_735_740_123) // 2024-12-31 14:02:03 UTC
+        let range = DateRange.today(calendar: calendar, now: now)
+        let start = calendar.startOfDay(for: now)
+        let nextStart = calendar.date(byAdding: .day, value: 1, to: start)!
+
+        XCTAssertEqual(range.from, Int64(start.timeIntervalSince1970))
+        XCTAssertEqual(range.to, Int64(nextStart.timeIntervalSince1970) - 1)
+    }
+
+    func testFullWhUsesHealthAdjustedCapacity() {
+        let snapshot = BatterySnapshot(
+            percent: 50,
+            isCharging: false,
+            externalConnected: false,
+            designCapacity_mAh: 5_000,
+            maxCapacity_mAh: 4_000,
+            currentCapacity_mAh: 2_000,
+            voltage_mV: 10_000,
+            amperage_mA: -500,
+            temperatureC: 25,
+            macOsTimeRemainingMin: nil,
+            cycleCount: 100,
+            serial: nil,
+            chargeLimitPercent: nil,
+            adapterWatts: nil,
+            adapterVoltage_mV: nil,
+            adapterCurrent_mA: nil,
+            adapterIsWireless: nil,
+            lowPowerModeEnabled: false
+        )
+
+        XCTAssertEqual(snapshot.healthPercent, 80)
+        XCTAssertEqual(snapshot.healthAdjustedCapacity_mAh, 4_000)
+        XCTAssertEqual(snapshot.fullWh, 40.0, accuracy: 0.001)
+    }
+
     func testCalibratorParsesAppleSiliconPlist() throws {
         let xml = """
         <?xml version="1.0" encoding="UTF-8"?>

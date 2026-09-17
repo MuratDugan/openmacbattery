@@ -8,6 +8,7 @@
 "Last hour" = "За последний час";
 "Last 6 hours" = "За последние 6 часов";
 "Today" = "Сегодня";
+"Last 24 hours" = "Последние 24 часа";
 "This week" = "За эту неделю";
 "This month" = "За этот месяц";
 
@@ -91,6 +92,8 @@
 
 /* Compare card */
 "Compared with %@" = "По сравнению с %@";
+"yesterday" = "вчера";
+"Need a bit more data to compare this app with the previous period" = "Нужно немного больше данных, чтобы сравнить это приложение с предыдущим периодом";
 "Need a bit more data to compare with previous period" = "Нужно немного больше данных для сравнения с предыдущим периодом";
 "%lld%% less app energy than %@" = "На %1$lld%% меньше энергопотребление приложений, чем за %2$@";
 "%lld%% more app energy than %@" = "На %1$lld%% больше энергопотребление приложений, чем за %2$@";
@@ -154,6 +157,7 @@
 "No visible peak means little recorded app activity in that period." = "Отсутствие заметного пика означает, что за этот период записано мало активности приложения.";
 "Use the percentage and High / Medium / Low badge to compare apps. Each graph is scaled to that app's own peak, so compare rows by percentage and badge—not by graph height." = "Сравнивайте приложения по проценту и значку Высокая / Средняя / Низкая. Каждый график масштабируется по собственному пику приложения, поэтому сравнивайте строки по проценту и значку, а не по высоте графика.";
 "The range and On battery only filter in the toolbar change what the graphs include." = "Период и фильтр «Только от батареи» на панели инструментов изменяют содержимое графиков.";
+"Change from previous period" = "Изменение по сравнению с предыдущим периодом";
 "App activity over time — left is earlier, right is now; taller means more energy in that period." = "Активность приложений во времени — раньше слева, сейчас справа; высота показывает энергопотребление за период.";
 
 /* Refresh ring */

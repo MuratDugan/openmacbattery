@@ -8,6 +8,7 @@
 "Last hour" = "Son saat";
 "Last 6 hours" = "Son 6 saat";
 "Today" = "Bugün";
+"Last 24 hours" = "Son 24 saat";
 "This week" = "Bu hafta";
 "This month" = "Bu ay";
 
@@ -79,6 +80,8 @@
 
 /* Compare card */
 "Compared with %@" = "%@ ile karşılaştırıldığında";
+"yesterday" = "dün";
+"Need a bit more data to compare this app with the previous period" = "Bu uygulamayı önceki dönemle karşılaştırmak için biraz daha veri gerekli";
 "Need a bit more data to compare with previous period" = "Önceki dönemle karşılaştırma için biraz daha veri gerek";
 "%lld%% less app energy than %@" = "%2$@ dönemine göre uygulama enerjisi %1$lld%% daha az";
 "%lld%% more app energy than %@" = "%2$@ dönemine göre uygulama enerjisi %1$lld%% daha fazla";
@@ -142,6 +145,7 @@
 "No visible peak means little recorded app activity in that period." = "Görünür tepe olmaması, o dönemde kaydedilen uygulama etkinliğinin az olduğu anlamına gelir.";
 "Use the percentage and High / Medium / Low badge to compare apps. Each graph is scaled to that app's own peak, so compare rows by percentage and badge—not by graph height." = "Uygulamaları karşılaştırmak için yüzdeyi ve Yüksek / Orta / Düşük rozetini kullan. Her grafik o uygulamanın kendi tepesine göre ölçeklenir; satırları grafik yüksekliğine göre değil, yüzde ve rozete göre karşılaştır.";
 "The range and On battery only filter in the toolbar change what the graphs include." = "Araç çubuğundaki aralık ve Yalnızca pilde filtresi grafiklerin içeriğini değiştirir.";
+"Change from previous period" = "Önceki dönemle değişim";
 "App activity over time — left is earlier, right is now; taller means more energy in that period." = "Zaman içinde uygulama etkinliği — eski solda, şimdi sağda; daha yüksek, o dönemde daha fazla enerji demektir.";
 
 /* Refresh ring */

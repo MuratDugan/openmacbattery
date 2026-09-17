@@ -8,6 +8,7 @@
 "Last hour" = "Last hour";
 "Last 6 hours" = "Last 6 hours";
 "Today" = "Today";
+"Last 24 hours" = "Last 24 hours";
 "This week" = "This week";
 "This month" = "This month";
 
@@ -91,6 +92,8 @@
 
 /* Compare card */
 "Compared with %@" = "Compared with %@";
+"yesterday" = "yesterday";
+"Need a bit more data to compare this app with the previous period" = "Need a bit more data to compare this app with the previous period";
 "Need a bit more data to compare with previous period" = "Need a bit more data to compare with previous period";
 "%lld%% less app energy than %@" = "%1$lld%% less app energy than %2$@";
 "%lld%% more app energy than %@" = "%1$lld%% more app energy than %2$@";
@@ -154,6 +157,7 @@
 "No visible peak means little recorded app activity in that period." = "No visible peak means little recorded app activity in that period.";
 "Use the percentage and High / Medium / Low badge to compare apps. Each graph is scaled to that app's own peak, so compare rows by percentage and badge—not by graph height." = "Use the percentage and High / Medium / Low badge to compare apps. Each graph is scaled to that app's own peak, so compare rows by percentage and badge—not by graph height.";
 "The range and On battery only filter in the toolbar change what the graphs include." = "The range and On battery only filter in the toolbar change what the graphs include.";
+"Change from previous period" = "Change from previous period";
 "App activity over time — left is earlier, right is now; taller means more energy in that period." = "App activity over time — left is earlier, right is now; taller means more energy in that period.";
 
 /* Refresh ring */

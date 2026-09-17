@@ -32,10 +32,23 @@ public struct BatterySnapshot {
     public let adapterIsWireless: Bool?
     public let lowPowerModeEnabled: Bool
 
-    /// Kullanılabilir tam doluluk Wh
+    /// Capacity available at a full charge, after applying battery health.
     public var fullWh: Double {
-        let cap = maxCapacity_mAh > 0 ? maxCapacity_mAh : designCapacity_mAh
-        return Double(cap) * Double(voltage_mV) / 1_000_000.0
+        let cap = Double(healthAdjustedCapacity_mAh)
+        return cap * Double(voltage_mV) / 1_000_000.0
+    }
+
+    /// Full-charge capacity in mAh, relative to the original design capacity.
+    /// `maxCapacity_mAh` is the fuel gauge's learned capacity; using the
+    /// health ratio here also keeps the Wh rating correct when only a design
+    /// capacity and a health-adjusted maximum are available.
+    public var healthAdjustedCapacity_mAh: Int {
+        guard designCapacity_mAh > 0 else {
+            return maxCapacity_mAh > 0 ? maxCapacity_mAh : designCapacity_mAh
+        }
+        guard maxCapacity_mAh > 0 else { return designCapacity_mAh }
+        let healthRatio = max(0.0, Double(maxCapacity_mAh) / Double(designCapacity_mAh))
+        return Int((Double(designCapacity_mAh) * healthRatio).rounded())
     }
     /// Şu an pildeki Wh
     public var remainingWh: Double {
@@ -43,7 +56,7 @@ public struct BatterySnapshot {
     }
     /// Sağlık % (max / design)
     public var healthPercent: Int {
-        guard designCapacity_mAh > 0 else { return 100 }
+        guard designCapacity_mAh > 0, maxCapacity_mAh > 0 else { return 100 }
         return min(100, max(0, Int(round(Double(maxCapacity_mAh) / Double(designCapacity_mAh) * 100))))
     }
 }
@@ -206,19 +219,43 @@ public enum PowerSourceReader {
         guard IORegistryEntryCreateCFProperties(svc, &props, kCFAllocatorDefault, 0) == KERN_SUCCESS,
               let dict = props?.takeRetainedValue() as? [String: Any] else { return nil }
 
-        let percent = (dict["CurrentCapacity"] as? Int) ?? 0
-        let voltage = (dict["Voltage"] as? Int) ?? 0
-        let amperage = (dict["InstantAmperage"] as? Int)
-            ?? (dict["Amperage"] as? Int) ?? 0
+        func integer(_ value: Any?) -> Int? {
+            if let value = value as? Int { return value }
+            if let value = value as? NSNumber { return value.intValue }
+            return nil
+        }
+        let batteryData = dict["BatteryData"] as? [String: Any]
+        let percent = integer(dict["CurrentCapacity"]) ?? 0
+        let voltage = integer(dict["Voltage"]) ?? 0
+        let amperage = integer(dict["InstantAmperage"])
+            ?? integer(dict["Amperage"]) ?? 0
         let isCharging = (dict["IsCharging"] as? Bool) ?? false
         let external = (dict["ExternalConnected"] as? Bool) ?? false
-        let design = (dict["DesignCapacity"] as? Int) ?? 0
-        let rawMax = (dict["AppleRawMaxCapacity"] as? Int) ?? 0
-        let maxCap = rawMax > 0 ? rawMax : design
-        let curRaw = (dict["AppleRawCurrentCapacity"] as? Int) ?? 0
-        let currentCapacity = curRaw > 0
-            ? curRaw
-            : Int((Double(maxCap) * Double(percent) / 100.0).rounded())
+        let design = integer(dict["DesignCapacity"])
+            ?? integer(batteryData?["DesignCapacity"])
+            ?? 0
+        // Newer macOS versions can move the compensated capacity into
+        // BatteryData. Prefer the learned full-charge value over design
+        // capacity so health is reflected in every Wh-based estimate.
+        let rawMax = [
+            integer(dict["AppleRawMaxCapacity"]),
+            integer(dict["NominalChargeCapacity"]),
+            integer(batteryData?["NominalChargeCapacity"]),
+            integer(batteryData?["FccComp1"]),
+            integer(batteryData?["FullChargeCapacity"]),
+            integer(dict["FullChargeCapacity"])
+        ].compactMap { $0 }.first(where: { $0 > 0 })
+        let maxCap = rawMax ?? design
+        let curRaw = [
+            integer(dict["AppleRawCurrentCapacity"]),
+            integer(batteryData?["RemainingCapacity"]),
+            integer(batteryData?["AppleRawCurrentCapacity"])
+        ].compactMap { $0 }.first(where: { $0 > 0 })
+        let currentCapacity = if let curRaw {
+            curRaw
+        } else {
+            Int((Double(maxCap) * Double(percent) / 100.0).rounded())
+        }
         func validTime(_ key: String) -> Int? {
             guard let value = dict[key] as? Int, value > 0, value < 65535 else { return nil }
             return value

@@ -22,9 +22,20 @@ public struct DateRange {
     public let from: Int64
     public let to: Int64
     public init(from: Int64, to: Int64) { self.from = from; self.to = to }
-    public static func since(_ seconds: Int64) -> DateRange {
-        let now = Int64(Date().timeIntervalSince1970)
+    public static func since(_ seconds: Int64, now: Date = Date()) -> DateRange {
+        let now = Int64(now.timeIntervalSince1970)
         return DateRange(from: now - seconds, to: now)
+    }
+
+    /// The local calendar day containing `now`, including its final second.
+    public static func today(calendar: Calendar = .current, now: Date = Date()) -> DateRange {
+        let start = calendar.startOfDay(for: now)
+        let nextStart = calendar.date(byAdding: .day, value: 1, to: start)
+            ?? start.addingTimeInterval(24 * 60 * 60)
+        return DateRange(
+            from: Int64(start.timeIntervalSince1970),
+            to: Int64(nextStart.timeIntervalSince1970) - 1
+        )
     }
 }
 
