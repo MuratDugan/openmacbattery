@@ -8,6 +8,7 @@
 "Last hour" = "直近1時間";
 "Last 6 hours" = "直近6時間";
 "Today" = "今日";
+"Last 24 hours" = "過去24時間";
 "This week" = "今週";
 "This month" = "今月";
 
@@ -16,6 +17,9 @@
 "All measurements" = "すべての測定";
 "Show system services" = "システムサービスを表示";
 "Settings…" = "設定…";
+"Display options and settings" = "表示オプションと設定";
+"Showing measurements taken while on battery — click to include all" = "バッテリー駆動時の測定を表示中 — クリックですべて表示";
+"Showing all measurements — click to filter to battery only" = "すべての測定を表示中 — クリックでバッテリー駆動時のみ表示";
 "Battery details (⌥⌘B)" = "バッテリー詳細 (⌥⌘B)";
 
 "%lld apps" = "%lld 個のApp";
@@ -37,8 +41,8 @@
 "Cancel" = "キャンセル";
 "Unsaved changes may be lost." = "未保存の変更が失われる可能性があります。";
 
-"Charging now (~%@ W in)" = "充電中 (~%@ W入力)";
-"Drawing now: %@ watts" = "現在の消費: %@ ワット";
+"Battery charging: ~%@ W" = "バッテリー充電中: 約 %@ W";
+"Battery draw: ~%@ W" = "バッテリー消費: 約 %@ W";
 
 "%lld%% · charging — full in %@" = "%1$lld%% · 充電中 — %2$@ で満充電";
 "%lld%% · charging" = "%lld%% · 充電中";
@@ -63,13 +67,24 @@
 "asleep for %@" = "スリープ %@";
 "battery %lld%% → %lld%%" = "バッテリー %1$lld%% → %2$lld%%";
 
-"Compared to the previous %@" = "前回の%@との比較";
-"Need a bit more data to compare with previous period" = "前期間と比較するにはもう少しデータが必要です";
-"%lld%% less battery used than the previous %@" = "前回の%2$@より %1$lld%% 少なく使用";
-"%lld%% more battery used than the previous %@" = "前回の%2$@より %1$lld%% 多く使用";
-"Similar to the previous %@ (%lld%% difference)" = "前回の%1$@と同程度 (%2$lld%% の差)";
+"Compared with %@" = "%@との比較";
+"yesterday" = "昨日";
+"Need a bit more data to compare this app with the previous period" = "このアプリを前の期間と比較するにはもう少しデータが必要です";
+"Need a bit more data to compare with previous period" = "前の期間と比較するにはもう少しデータが必要です";
+"%lld%% less app energy than %@" = "%2$@よりアプリのエネルギーが %1$lld%% 少ない";
+"%lld%% more app energy than %@" = "%2$@よりアプリのエネルギーが %1$lld%% 多い";
+"Similar app energy to %@ (%lld%% difference)" = "%1$@とアプリのエネルギーは同程度 (%2$lld%% の差)";
+"the previous hour" = "前の1時間";
+"the previous 6 hours" = "前の6時間";
+"the previous 24 hours" = "前の24時間";
+"the previous week" = "前の1週間";
+"the previous month" = "前の1か月";
 
-"You're on battery — %@ is using %lld%% of your battery load" = "バッテリー駆動中 — %1$@ がバッテリー負荷の %2$lld%% を消費";
+"You're on battery — %@ is using %lld%% of app energy" = "バッテリー駆動中 — %1$@ がアプリのエネルギーの %2$lld%% を使用";
+"10×+ usual" = "通常の10倍以上";
+"%.0f× usual" = "通常の%.0f倍";
+"Could not read data: %@" = "データを読み取れませんでした: %@";
+"Could not read details: %@" = "詳細を読み取れませんでした: %@";
 "If it doesn't need to run in the background while on battery, consider quitting it." = "バックグラウンド実行が不要なら終了を検討してください。";
 
 "%@ was active for %lld hours %lld minutes" = "%1$@ は %2$lld 時間 %3$lld 分間アクティブ";
@@ -80,7 +95,11 @@
 "Try a different time range from the toolbar." = "ツールバーから別の時間範囲を試してください。";
 "System" = "システム";
 
-"Battery share" = "バッテリー比率";
+"Energy share" = "エネルギー比率";
+"Processor energy" = "プロセッサーエネルギー";
+"Native macOS processor/task energy estimate; not total battery energy." = "macOS のプロセッサー/タスクエネルギーの推定値。バッテリー全体の消費量ではありません。";
+"Share of battery-only app energy" = "バッテリー駆動時のアプリエネルギー比率";
+"Share of all app energy" = "すべてのアプリエネルギー比率";
 "CPU time" = "CPU 時間";
 "Wakeups" = "ウェイクアップ";
 
@@ -94,6 +113,22 @@
 "Top consumers" = "上位消費者";
 "No data." = "データなし。";
 
+/* Sidebar chart guide */
+"App activity" = "アプリのアクティビティ";
+"earlier" = "過去";
+"now" = "現在";
+"How to read app activity" = "アプリのアクティビティの見方";
+"Each mini graph shows this app's processor-energy pattern across the selected time range." = "各ミニグラフは、選択した期間におけるこのアプリのプロセッサーエネルギーのパターンを示します。";
+"Left = earlier" = "左 = 過去";
+"The graph runs from the start of the selected range to now." = "グラフは選択期間の開始から現在までを表示します。";
+"Taller = more energy" = "高い = エネルギーが多い";
+"A peak marks a busier period for that app." = "ピークは、そのアプリの活動が多かった時間帯を示します。";
+"Flat = little or no activity" = "平坦 = 活動が少ない、またはない";
+"No visible peak means little recorded app activity in that period." = "目立つピークがない場合、その期間に記録されたアプリの活動はほとんどありません。";
+"Use the percentage and High / Medium / Low badge to compare apps. Each graph is scaled to that app's own peak, so compare rows by percentage and badge—not by graph height." = "アプリの比較にはパーセントと高 / 中 / 低のバッジを使います。各グラフはそのアプリ自身のピークを基準に拡大縮小されるため、グラフの高さではなくパーセントとバッジで比較してください。";
+"The range and On battery only filter in the toolbar change what the graphs include." = "ツールバーの期間と「バッテリー駆動時のみ」フィルターによって、グラフの対象が変わります。";
+"Change from previous period" = "前の期間からの変化";
+"App activity over time — left is earlier, right is now; taller means more energy in that period." = "時間ごとのアプリの活動 — 左が過去、右が現在。高いほどその期間のエネルギーが多いことを示します。";
 "Live watts · next update in %ds · click to refresh now" = "リアルタイムワット · 次の更新 %d 秒後 · クリックで即更新";
 
 "Battery Details" = "バッテリー詳細";
@@ -132,7 +167,6 @@
 "Open error log" = "エラーログを開く";
 "Open data folder" = "データフォルダを開く";
 "Diagnostics" = "診断";
-"Calibration" = "キャリブレーション";
 "Copy command" = "コマンドをコピー";
 "Remove background tracking entirely" = "バックグラウンド追跡を完全に削除";
 "Advanced" = "詳細";
@@ -141,7 +175,6 @@
 "Checks every running app on your Mac once per minute." = "Mac で実行中のすべてのAppを毎分チェックします。";
 "Tells you which app drained your battery — looking back, not just now." = "どのAppがバッテリーを消費したかを過去に遡って表示します。";
 "Your data stays on this Mac. Nothing is sent over the network." = "データはこの Mac だけに保存されます。ネットワーク送信はありません。";
-"Uses almost no battery itself (~1-2 joules per hour)." = "本体はほとんど電力を使いません (1時間あたり約1〜2ジュール)。";
 "Background tracking enabled." = "バックグラウンド追跡が有効になりました。";
 "Close" = "閉じる";
 "Try again" = "再試行";

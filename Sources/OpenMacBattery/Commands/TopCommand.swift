@@ -18,6 +18,7 @@ struct TopCommand: ParsableCommand {
     var onBattery: Bool = false
 
     func run() throws {
+        guard limit > 0 else { throw ValidationError("limit must be positive") }
         let db = try openDatabase()
         let reporter = Reporter(db: db)
         let secs = try DurationParser.parse(since)
@@ -26,7 +27,7 @@ struct TopCommand: ParsableCommand {
         let factor = db.meta(key: "energy_unit_factor").flatMap { Double($0) }
 
         let total = rows.reduce(Int64(0)) { $0 + $1.energyRaw }
-        let calibTag = factor != nil ? "calibrated" : "uncalibrated (showing raw score)"
+        let calibTag = factor != nil ? "native process nJ" : "unavailable (no direct energy samples)"
         print("Top energy consumers — last \(since)\(onBattery ? " (battery only)" : "")")
         print("Energy unit: \(calibTag)\n")
 

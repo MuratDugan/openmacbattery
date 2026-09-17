@@ -8,6 +8,7 @@
 "Last hour" = "Last hour";
 "Last 6 hours" = "Last 6 hours";
 "Today" = "Today";
+"Last 24 hours" = "Last 24 hours";
 "This week" = "This week";
 "This month" = "This month";
 
@@ -47,19 +48,31 @@
 "%@ is consuming %@ battery" = "%@ is consuming %@ battery";
 
 /* Live watts card */
-"Charging now (~%@ W in)" = "Charging now (~%@ W in)";
-"Drawing now: %@ watts" = "Drawing now: %@ watts";
+"Battery charging: ~%@ W" = "Battery charging: ~%@ W";
+"Battery draw: ~%@ W" = "Battery draw: ~%@ W";
+"Adapter: %d W" = "Adapter: %d W";
+"Adapter" = "Adapter";
+"Display (estimated): %.1f W" = "Display (estimated): %.1f W";
+"Brightness: %d%%" = "Brightness: %d%%";
 
 /* Battery life card */
 "%lld%% · charging — full in %@" = "%1$lld%% · charging — full in %2$@";
 "%lld%% · charging" = "%lld%% · charging";
+"%lld%% · charging to %lld%%" = "%1$lld%% · charging to %2$lld%%";
+"%lld%% · charging to %lld%% in %@" = "%1$lld%% · charging to %2$lld%% in %3$@";
 "%lld%% · plugged in (not charging)" = "%lld%% · plugged in (not charging)";
+"%lld%% · charge limit reached" = "%lld%% · charge limit reached";
+"%lld%% · %@ remaining" = "%1$lld%% · %2$@ remaining";
+"%lld%% · ~%@ remaining" = "%1$lld%% · ~%2$@ remaining";
 "%lld%% · ~%@ of battery left" = "%1$lld%% · ~%2$@ of battery left";
 "%lld%% · on battery" = "%lld%% · on battery";
 "Last hour avg: %.1f W" = "Last hour avg: %.1f W";
 "macOS estimate: %@" = "macOS estimate: %@";
 "Capacity" = "Capacity";
 "Health" = "Health";
+"Charge limit" = "Charge limit";
+"Charge limit: %d%%" = "Charge limit: %d%%";
+"%d%% · reached" = "%d%% · reached";
 "Cycles" = "Cycles";
 "%d h %d min" = "%1$d h %2$d min";
 "%d min" = "%d min";
@@ -78,14 +91,25 @@
 "battery %lld%% → %lld%%" = "battery %1$lld%% → %2$lld%%";
 
 /* Compare card */
-"Compared to the previous %@" = "Compared to the previous %@";
+"Compared with %@" = "Compared with %@";
+"yesterday" = "yesterday";
+"Need a bit more data to compare this app with the previous period" = "Need a bit more data to compare this app with the previous period";
 "Need a bit more data to compare with previous period" = "Need a bit more data to compare with previous period";
-"%lld%% less battery used than the previous %@" = "%1$lld%% less battery used than the previous %2$@";
-"%lld%% more battery used than the previous %@" = "%1$lld%% more battery used than the previous %2$@";
-"Similar to the previous %@ (%lld%% difference)" = "Similar to the previous %1$@ (%2$lld%% difference)";
+"%lld%% less app energy than %@" = "%1$lld%% less app energy than %2$@";
+"%lld%% more app energy than %@" = "%1$lld%% more app energy than %2$@";
+"Similar app energy to %@ (%lld%% difference)" = "Similar app energy to %1$@ (%2$lld%% difference)";
+"the previous hour" = "the previous hour";
+"the previous 6 hours" = "the previous 6 hours";
+"the previous 24 hours" = "the previous 24 hours";
+"the previous week" = "the previous week";
+"the previous month" = "the previous month";
 
 /* Tip card */
-"You're on battery — %@ is using %lld%% of your battery load" = "You're on battery — %1$@ is using %2$lld%% of your battery load";
+"You're on battery — %@ is using %lld%% of app energy" = "You're on battery — %1$@ is using %2$lld%% of app energy";
+"10×+ usual" = "10×+ usual";
+"%.0f× usual" = "%.0f× usual";
+"Could not read data: %@" = "Could not read data: %@";
+"Could not read details: %@" = "Could not read details: %@";
 "If it doesn't need to run in the background while on battery, consider quitting it." = "If it doesn't need to run in the background while on battery, consider quitting it.";
 
 /* Narrative card */
@@ -100,7 +124,11 @@
 "System" = "System";
 
 /* Summary cards */
-"Battery share" = "Battery share";
+"Energy share" = "Energy share";
+"Processor energy" = "Processor energy";
+"Native macOS processor/task energy estimate; not total battery energy." = "Native macOS processor/task energy estimate; not total battery energy.";
+"Share of battery-only app energy" = "Share of battery-only app energy";
+"Share of all app energy" = "Share of all app energy";
 "CPU time" = "CPU time";
 "Wakeups" = "Wakeups";
 
@@ -114,6 +142,23 @@
 "plugged in" = "plugged in";
 "Top consumers" = "Top consumers";
 "No data." = "No data.";
+
+/* Sidebar chart guide */
+"App activity" = "App activity";
+"earlier" = "earlier";
+"now" = "now";
+"How to read app activity" = "How to read app activity";
+"Each mini graph shows this app's processor-energy pattern across the selected time range." = "Each mini graph shows this app's processor-energy pattern across the selected time range.";
+"Left = earlier" = "Left = earlier";
+"The graph runs from the start of the selected range to now." = "The graph runs from the start of the selected range to now.";
+"Taller = more energy" = "Taller = more energy";
+"A peak marks a busier period for that app." = "A peak marks a busier period for that app.";
+"Flat = little or no activity" = "Flat = little or no activity";
+"No visible peak means little recorded app activity in that period." = "No visible peak means little recorded app activity in that period.";
+"Use the percentage and High / Medium / Low badge to compare apps. Each graph is scaled to that app's own peak, so compare rows by percentage and badge—not by graph height." = "Use the percentage and High / Medium / Low badge to compare apps. Each graph is scaled to that app's own peak, so compare rows by percentage and badge—not by graph height.";
+"The range and On battery only filter in the toolbar change what the graphs include." = "The range and On battery only filter in the toolbar change what the graphs include.";
+"Change from previous period" = "Change from previous period";
+"App activity over time — left is earlier, right is now; taller means more energy in that period." = "App activity over time — left is earlier, right is now; taller means more energy in that period.";
 
 /* Refresh ring */
 "Live watts · next update in %ds · click to refresh now" = "Live watts · next update in %ds · click to refresh now";
@@ -147,12 +192,14 @@
 "Per-app battery & energy tracker for macOS.\nFind out who's draining your battery — looking back, not just right now.\n\nData stays on this Mac. Nothing is sent over the network." = "Per-app battery & energy tracker for macOS.\nFind out who's draining your battery — looking back, not just right now.\n\nData stays on this Mac. Nothing is sent over the network.";
 "© 2026 — open source, free for personal use" = "© 2026 — open source, free for personal use";
 "OpenMacBattery Help" = "OpenMacBattery Help";
-"OpenMacBattery Yardımı" = "OpenMacBattery Help";
 "Tells you what's draining your battery and which app is responsible — looking back, not just right now. Activity Monitor only knows the present moment; OpenMacBattery remembers the past." = "Tells you what's draining your battery and which app is responsible — looking back, not just right now. Activity Monitor only knows the present moment; OpenMacBattery remembers the past.";
 "Quick Start" = "Quick Start";
 "Quitting an app" = "Quitting an app";
 "Comparisons and warnings" = "Comparisons and warnings";
 "Joules vs scores?" = "Joules vs scores?";
+"Apple's `ri_energy_nj` counter reports process energy in nanojoules. It is a processor/task estimate, not a battery-meter calibration:" = "Apple's `ri_energy_nj` counter reports process energy in nanojoules. It is a processor/task estimate, not a battery-meter calibration:";
+"Energy values come from Apple's native process counter and are processor/task estimates, not battery-meter readings." = "Energy values come from Apple's native process counter and are processor/task estimates, not battery-meter readings.";
+"Apple's `ri_billed_energy` counter is undocumented. Calibration estimates processor/package joules; it is not a battery-meter calibration:" = "Apple's `ri_billed_energy` counter is undocumented. Calibration estimates processor/package joules; it is not a battery-meter calibration:";
 "Where is the data?" = "Where is the data?";
 "Troubleshooting" = "Troubleshooting";
 "About OpenMacBattery" = "About OpenMacBattery";
@@ -168,8 +215,9 @@
 "Open error log" = "Open error log";
 "Open data folder" = "Open data folder";
 "Diagnostics" = "Diagnostics";
-"Calibration" = "Calibration";
-"To convert to real joules, run a one-time 5-minute comparison against Apple's powermetrics. Requires sudo, run from Terminal:" = "To convert to real joules, run a one-time 5-minute comparison against Apple's powermetrics. Requires sudo, run from Terminal:";
+"Energy measurement" = "Energy measurement";
+"On Apple Silicon, OpenMacBattery uses Apple's native per-process energy counter in nanojoules. No sudo calibration is needed." = "On Apple Silicon, OpenMacBattery uses Apple's native per-process energy counter in nanojoules. No sudo calibration is needed.";
+"To estimate processor/package joules, run a one-time 5-minute comparison against Apple's powermetrics. This is not a battery-meter calibration. Requires sudo, run from Terminal:" = "To estimate processor/package joules, run a one-time 5-minute comparison against Apple's powermetrics. This is not a battery-meter calibration. Requires sudo, run from Terminal:";
 "Copy command" = "Copy command";
 "Remove background tracking entirely" = "Remove background tracking entirely";
 "Advanced" = "Advanced";
@@ -183,7 +231,7 @@
 "Checks every running app on your Mac once per minute." = "Checks every running app on your Mac once per minute.";
 "Tells you which app drained your battery — looking back, not just now." = "Tells you which app drained your battery — looking back, not just now.";
 "Your data stays on this Mac. Nothing is sent over the network." = "Your data stays on this Mac. Nothing is sent over the network.";
-"Uses almost no battery itself (~1-2 joules per hour)." = "Uses almost no battery itself (~1-2 joules per hour).";
+"Uses a low-overhead background sampler." = "Uses a low-overhead background sampler.";
 "Background tracking enabled." = "Background tracking enabled.";
 "Close" = "Close";
 "Install failed: %@" = "Install failed: %@";

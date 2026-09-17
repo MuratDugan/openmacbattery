@@ -22,9 +22,20 @@ public struct DateRange {
     public let from: Int64
     public let to: Int64
     public init(from: Int64, to: Int64) { self.from = from; self.to = to }
-    public static func since(_ seconds: Int64) -> DateRange {
-        let now = Int64(Date().timeIntervalSince1970)
+    public static func since(_ seconds: Int64, now: Date = Date()) -> DateRange {
+        let now = Int64(now.timeIntervalSince1970)
         return DateRange(from: now - seconds, to: now)
+    }
+
+    /// The local calendar day containing `now`, including its final second.
+    public static func today(calendar: Calendar = .current, now: Date = Date()) -> DateRange {
+        let start = calendar.startOfDay(for: now)
+        let nextStart = calendar.date(byAdding: .day, value: 1, to: start)
+            ?? start.addingTimeInterval(24 * 60 * 60)
+        return DateRange(
+            from: Int64(start.timeIntervalSince1970),
+            to: Int64(nextStart.timeIntervalSince1970) - 1
+        )
     }
 }
 
@@ -40,11 +51,11 @@ public final class Reporter {
             MAX(bundle_id) AS bid,
             COALESCE(MAX(display_name), MAX(bundle_id), 'unknown') AS dname,
             MAX(exec_path) AS epath,
-            COALESCE(SUM(energy_billed_raw), 0) AS energy,
+            COALESCE(SUM(energy_nj), 0) AS energy,
             COALESCE(SUM(cpu_user_ns + cpu_system_ns), 0) AS cpu,
             COALESCE(SUM(pkg_idle_wakeups + interrupt_wakeups), 0) AS wk
         FROM samples
-        WHERE timestamp BETWEEN ? AND ? \(batteryClause)
+        WHERE timestamp BETWEEN ? AND ? AND energy_nj IS NOT NULL \(batteryClause)
         GROUP BY gkey
         ORDER BY energy DESC, cpu DESC
         LIMIT ?;
@@ -76,10 +87,11 @@ public final class Reporter {
             (timestamp / 3600) * 3600 AS bucket,
             bundle_id,
             COALESCE(display_name, bundle_id, 'unknown'),
-            COALESCE(SUM(energy_billed_raw), 0),
+            COALESCE(SUM(energy_nj), 0),
             COALESCE(SUM(cpu_user_ns + cpu_system_ns), 0)
         FROM samples
         WHERE timestamp BETWEEN ? AND ?
+          AND energy_nj IS NOT NULL
           AND (bundle_id = ? OR display_name = ? OR display_name LIKE ?)
         GROUP BY bucket, bundle_id
         ORDER BY bucket ASC;
@@ -117,10 +129,11 @@ public final class Reporter {
             (timestamp / ?) * ? AS bucket,
             COALESCE(bundle_id, exec_path, 'unknown') AS gkey,
             COALESCE(display_name, bundle_id, 'unknown'),
-            COALESCE(SUM(energy_billed_raw), 0),
+            COALESCE(SUM(energy_nj), 0),
             COALESCE(SUM(cpu_user_ns + cpu_system_ns), 0)
         FROM samples
         WHERE timestamp BETWEEN ? AND ?
+          AND energy_nj IS NOT NULL
           AND COALESCE(bundle_id, exec_path, 'unknown') IN (\(placeholders))
         GROUP BY bucket, gkey
         ORDER BY bucket ASC;
@@ -157,11 +170,11 @@ public final class Reporter {
             MAX(bundle_id) AS bid,
             COALESCE(MAX(display_name), MAX(bundle_id), 'unknown') AS dname,
             MAX(exec_path) AS epath,
-            COALESCE(SUM(energy_billed_raw), 0) AS energy,
+            COALESCE(SUM(energy_nj), 0) AS energy,
             COALESCE(SUM(cpu_user_ns + cpu_system_ns), 0) AS cpu,
             COALESCE(SUM(pkg_idle_wakeups + interrupt_wakeups), 0) AS wk
         FROM samples
-        WHERE timestamp BETWEEN ? AND ? \(batteryClause)
+        WHERE timestamp BETWEEN ? AND ? AND energy_nj IS NOT NULL \(batteryClause)
         GROUP BY gkey
         ORDER BY energy DESC, cpu DESC;
         """
@@ -185,16 +198,18 @@ public final class Reporter {
     }
 
     /// Birden fazla group key için birleşik zaman serisi (helper'lar parent'a katlanmış olduğunda).
-    public func appTimelineMulti(groupKeys: [String], range: DateRange, bucketSeconds: Int = 600) throws -> [TimelinePoint] {
+    public func appTimelineMulti(groupKeys: [String], range: DateRange, bucketSeconds: Int = 600, onlyBattery: Bool = false) throws -> [TimelinePoint] {
         guard !groupKeys.isEmpty else { return [] }
         let placeholders = groupKeys.map { _ in "?" }.joined(separator: ",")
+        let batteryClause = onlyBattery ? "AND is_on_battery = 1" : ""
         let sql = """
         SELECT
             (timestamp / ?) * ? AS bucket,
-            COALESCE(SUM(energy_billed_raw), 0),
+            COALESCE(SUM(energy_nj), 0),
             COALESCE(SUM(cpu_user_ns + cpu_system_ns), 0)
         FROM samples
         WHERE timestamp BETWEEN ? AND ?
+          AND energy_nj IS NOT NULL \(batteryClause)
           AND COALESCE(bundle_id, exec_path, 'unknown') IN (\(placeholders))
         GROUP BY bucket
         ORDER BY bucket ASC;
@@ -254,10 +269,11 @@ public final class Reporter {
             (timestamp / ?) * ? AS bucket,
             ?,
             ?,
-            COALESCE(SUM(energy_billed_raw), 0),
+            COALESCE(SUM(energy_nj), 0),
             COALESCE(SUM(cpu_user_ns + cpu_system_ns), 0)
         FROM samples
         WHERE timestamp BETWEEN ? AND ?
+          AND energy_nj IS NOT NULL
           AND COALESCE(bundle_id, exec_path, 'unknown') = ?
         GROUP BY bucket
         ORDER BY bucket ASC;
@@ -285,32 +301,47 @@ public final class Reporter {
     }
 
     /// Pildeyken battery_percent düşüş hızından gerçek ortalama watt çekişi.
-    /// `fullWh` = pilin tam dolu Wh kapasitesi.
-    /// Dönüş: (avgWatts, percentDropPerHour, samplesUsed) — yeterli düşüş yoksa nil.
+    /// Sleep/uyku araları ve gauge yükselmeleri hesaba katılmaz; yeterli geçmiş
+    /// yoksa nil döner.
     public func averageBatteryWatts(rangeSec: Int, fullWh: Double) throws -> (watts: Double, percentPerHour: Double, samples: Int)? {
         let now = Int64(Date().timeIntervalSince1970)
         let from = now - Int64(rangeSec)
         let sql = """
+        WITH battery AS (
+            SELECT timestamp,
+                   MAX(battery_percent) AS percent,
+                   MAX(is_on_battery) AS is_on_battery
+            FROM samples
+            WHERE timestamp BETWEEN ? AND ?
+              AND battery_percent IS NOT NULL
+            GROUP BY timestamp
+        ), pairs AS (
+            SELECT timestamp, percent, is_on_battery,
+                   LEAD(timestamp) OVER (ORDER BY timestamp) AS next_timestamp,
+                   LEAD(percent) OVER (ORDER BY timestamp) AS next_percent,
+                   LEAD(is_on_battery) OVER (ORDER BY timestamp) AS next_on_battery
+            FROM battery
+        )
         SELECT
-            MIN(timestamp), MAX(timestamp),
-            (SELECT battery_percent FROM samples WHERE timestamp >= ? AND is_on_battery = 1 AND battery_percent IS NOT NULL ORDER BY timestamp ASC LIMIT 1),
-            (SELECT battery_percent FROM samples WHERE timestamp <= ? AND is_on_battery = 1 AND battery_percent IS NOT NULL ORDER BY timestamp DESC LIMIT 1),
+            COALESCE(SUM(CASE WHEN is_on_battery = 1 AND next_on_battery = 1
+                                   AND next_timestamp - timestamp BETWEEN 1 AND 300
+                                   AND next_percent < percent
+                              THEN percent - next_percent ELSE 0 END), 0),
+            COALESCE(SUM(CASE WHEN is_on_battery = 1 AND next_on_battery = 1
+                              AND next_timestamp - timestamp BETWEEN 1 AND 300
+                              THEN next_timestamp - timestamp ELSE 0 END), 0),
             COUNT(*)
-        FROM samples
-        WHERE timestamp BETWEEN ? AND ? AND is_on_battery = 1 AND battery_percent IS NOT NULL;
+        FROM pairs;
         """
         let stmt = try db.prepare(sql); defer { stmt.finalize() }
         try stmt.bind(1, from); try stmt.bind(2, now)
-        try stmt.bind(3, from); try stmt.bind(4, now)
-        guard stmt.step(), !stmt.isNull(0), !stmt.isNull(1), !stmt.isNull(2), !stmt.isNull(3) else { return nil }
-        let tFirst = stmt.int64(0), tLast = stmt.int64(1)
-        let pFirst = stmt.int(2), pLast = stmt.int(3)
-        let count = Int(stmt.int64(4))
-        let dt = Double(tLast - tFirst)
-        guard dt >= 60 else { return nil }
-        let drop = Double(pFirst - pLast)   // pozitif = deşarj
-        guard drop > 0 else { return nil }   // şarjda veya rölantide
-        let percentPerHour = drop * 3600.0 / dt
+        guard stmt.step() else { return nil }
+        let drop = Double(stmt.int64(0))
+        let elapsed = stmt.int64(1)
+        let count = Int(stmt.int64(2))
+        // Require a meaningful window and at least ~2% gauge movement.
+        guard fullWh > 0, elapsed >= 1800, drop >= 2, count >= 10 else { return nil }
+        let percentPerHour = drop * 3600.0 / Double(elapsed)
         let watts = (percentPerHour / 100.0) * fullWh
         return (watts, percentPerHour, count)
     }
@@ -321,9 +352,9 @@ public final class Reporter {
         let sql = """
         SELECT
             COALESCE(bundle_id, exec_path, 'unknown') AS gkey,
-            COALESCE(SUM(energy_billed_raw), 0)
+            COALESCE(SUM(energy_nj), 0)
         FROM samples
-        WHERE timestamp BETWEEN ? AND ? \(batteryClause)
+        WHERE timestamp BETWEEN ? AND ? AND energy_nj IS NOT NULL \(batteryClause)
         GROUP BY gkey;
         """
         let stmt = try db.prepare(sql); defer { stmt.finalize() }
@@ -362,21 +393,44 @@ public final class Reporter {
         try s2.bind(1, range.from); try s2.bind(2, range.to)
         if s2.step(), !s2.isNull(0) { last = s2.int(0) }
 
-        // Pildeyken / AC süresi (her sample 60sn varsay; aslında interval değişmiş olabilir)
+        // Use timestamp gaps rather than assuming every tick is 60s. The
+        // sampler can throttle to 120s, and a long gap may include sleep.
         let durSql = """
+        WITH distinct_samples AS (
+            SELECT timestamp, MAX(is_on_battery) AS is_on_battery
+            FROM samples
+            WHERE timestamp BETWEEN ? AND ?
+            GROUP BY timestamp
+        ), sample_times AS (
+            SELECT timestamp, is_on_battery,
+                   LEAD(timestamp) OVER (ORDER BY timestamp) AS next_timestamp
+            FROM distinct_samples
+        )
         SELECT
-            COALESCE(SUM(CASE WHEN is_on_battery = 1 THEN 1 ELSE 0 END), 0),
-            COALESCE(SUM(CASE WHEN is_on_battery = 0 THEN 1 ELSE 0 END), 0)
-        FROM (SELECT DISTINCT timestamp, MAX(is_on_battery) AS is_on_battery
-              FROM samples WHERE timestamp BETWEEN ? AND ?
-              GROUP BY timestamp);
+            COALESCE(SUM(CASE WHEN is_on_battery = 1 THEN
+                CASE
+                    WHEN next_timestamp IS NULL THEN 60
+                    WHEN next_timestamp - timestamp > 300 THEN 300
+                    WHEN next_timestamp > timestamp THEN next_timestamp - timestamp
+                    ELSE 0
+                END
+            ELSE 0 END), 0),
+            COALESCE(SUM(CASE WHEN is_on_battery = 0 THEN
+                CASE
+                    WHEN next_timestamp IS NULL THEN 60
+                    WHEN next_timestamp - timestamp > 300 THEN 300
+                    WHEN next_timestamp > timestamp THEN next_timestamp - timestamp
+                    ELSE 0
+                END
+            ELSE 0 END), 0)
+        FROM sample_times;
         """
         var onBattSec: Int64 = 0; var onAcSec: Int64 = 0
         let s3 = try db.prepare(durSql); defer { s3.finalize() }
         try s3.bind(1, range.from); try s3.bind(2, range.to)
         if s3.step() {
-            onBattSec = s3.int64(0) * 60
-            onAcSec = s3.int64(1) * 60
+            onBattSec = s3.int64(0)
+            onAcSec = s3.int64(1)
         }
 
         // Sleep süresi
@@ -430,9 +484,9 @@ public final class Reporter {
         SELECT
             COALESCE(bundle_id, exec_path, 'unknown') AS gkey,
             (timestamp / ?) * ? AS bucket,
-            COALESCE(SUM(energy_billed_raw), 0)
+            COALESCE(SUM(energy_nj), 0)
         FROM samples
-        WHERE timestamp BETWEEN ? AND ? \(batteryClause)
+        WHERE timestamp BETWEEN ? AND ? AND energy_nj IS NOT NULL \(batteryClause)
         GROUP BY gkey, bucket
         ORDER BY gkey, bucket;
         """

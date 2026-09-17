@@ -3,16 +3,17 @@ import OpenMacBatteryCore
 
 /// Apple → Battery Details… and toolbar button popover.
 struct BatteryDetailsView: View {
-    @EnvironmentObject var model: AppModel
     var compact: Bool = true
+    @ObservedObject var live: LiveState
+    let refresh: () -> Void
 
     var body: some View {
-        let snap = model.batterySnapshot
+        let snap = live.batterySnapshot
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 BatteryGlyph(
                     percent: snap?.percent ?? 0,
-                    isCharging: snap?.isCharging == true || snap?.externalConnected == true
+                    isCharging: snap?.isCharging == true
                 )
                 .frame(width: 38, height: 20)
                 Text("Battery Details").font(.headline)
@@ -30,12 +31,18 @@ struct BatteryDetailsView: View {
                     row("Full Charge Capacity", "\(formatThousands(s.maxCapacity_mAh)) mAh")
                     row("Design Capacity", "\(formatThousands(s.designCapacity_mAh)) mAh")
                     row("Health", "\(s.healthPercent)%\(healthSuffix(s))")
+                    if s.chargeLimitPercent != nil {
+                        row("Charge limit", chargeLimitValue(s))
+                    }
                     row("Charge Cycles", "\(s.cycleCount)")
                     row("Manufacture Date", "—")
                         .help("Apple Silicon Macs don't expose this in a parseable format")
                     row("Battery Temperature", String(format: "%.1f °C", s.temperatureC))
                     row("Voltage", String(format: "%.2f V", Double(s.voltage_mV)/1000))
                     row(dischargeLabel(s), dischargeValue(s))
+                    if let adapterWatts = s.adapterWatts {
+                        row("Adapter", "\(adapterWatts) W")
+                    }
                     row("Full at", String(format: "%.1f Wh", s.fullWh))
                     row("Energy now", String(format: "%.1f Wh", s.remainingWh))
                     row("Low Power Mode", s.lowPowerModeEnabled ? "Enabled" : "Disabled")
@@ -53,10 +60,10 @@ struct BatteryDetailsView: View {
 
             Divider()
             HStack {
-                Text("Refreshes every 15 seconds")
+                Text("Refreshes every 60 seconds")
                     .font(.caption2).foregroundStyle(.secondary)
                 Spacer()
-                Button("Refresh now") { model.refreshLiveWatts() }
+                Button("Refresh now") { refresh() }
                     .controlSize(.small)
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
@@ -91,6 +98,14 @@ struct BatteryDetailsView: View {
         if s.healthPercent >= 60 { return NSLocalizedString(" (fair)", comment: "") }
         return NSLocalizedString(" (poor)", comment: "")
     }
+    private func chargeLimitValue(_ s: BatterySnapshot) -> String {
+        guard let limit = s.chargeLimitPercent else { return "—" }
+        if s.externalConnected && !s.isCharging && s.percent >= limit - 1 {
+            return String(format: NSLocalizedString("%d%% · reached", comment: ""), limit)
+        }
+        return "\(limit)%"
+    }
+
     private func dischargeLabel(_ s: BatterySnapshot) -> LocalizedStringKey {
         if s.isCharging { return "Charging current" }
         if s.externalConnected { return "Drawing" }

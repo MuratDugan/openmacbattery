@@ -10,6 +10,7 @@ public struct ProcRusage {
     public let diskWriteBytes: UInt64
     public let billedEnergy: UInt64
     public let servicedEnergy: UInt64
+    public let energyNanojoules: UInt64?
     public let runnableTimeNs: UInt64
     public let rusageVersion: Int  // 4 veya 6, 0 = fail
 }
@@ -35,10 +36,9 @@ public enum ProcessInfoReader {
             bt_listallpids(ptr.baseAddress, Int32(cap))
         }
         guard written > 0 else { return [] }
-        // proc_listallpids dönüş değeri yazılan toplam byte değil, yazılan PID sayısı (Apple docs).
-        // Buffer'ı written'a göre kırp.
-        let n = Int(written) / MemoryLayout<pid_t>.size
-        let actual = min(n > 0 ? n : Int(written), cap)
+        // proc_listallpids returns the number of PIDs written, not bytes.
+        // The C shim already converts the Swift capacity to bytes.
+        let actual = min(Int(written), cap)
         return Array(buffer.prefix(actual)).filter { $0 > 0 }
     }
 
@@ -54,6 +54,7 @@ public enum ProcessInfoReader {
             diskWriteBytes: r.diskio_byteswritten,
             billedEnergy: r.billed_energy,
             servicedEnergy: r.serviced_energy,
+            energyNanojoules: r.version >= 6 ? r.energy_nj : nil,
             runnableTimeNs: r.runnable_time_ns,
             rusageVersion: Int(r.version)
         )

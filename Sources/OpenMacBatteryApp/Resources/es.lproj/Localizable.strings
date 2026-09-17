@@ -10,6 +10,7 @@
 "Last hour" = "Última hora";
 "Last 6 hours" = "Últimas 6 horas";
 "Today" = "Hoy";
+"Last 24 hours" = "Últimas 24 horas";
 "This week" = "Esta semana";
 "This month" = "Este mes";
 
@@ -20,6 +21,8 @@
 "Show system services" = "Mostrar servicios del sistema";
 "Settings…" = "Ajustes…";
 "Display options and settings" = "Opciones y ajustes";
+"Showing measurements taken while on battery — click to include all" = "Mostrando las mediciones con batería — haz clic para incluirlas todas";
+"Showing all measurements — click to filter to battery only" = "Mostrando todas las mediciones — haz clic para filtrar solo con batería";
 "Battery details (⌥⌘B)" = "Detalles de batería (⌥⌘B)";
 
 /* Sidebar */
@@ -44,8 +47,8 @@
 "Unsaved changes may be lost." = "Los cambios sin guardar pueden perderse.";
 
 /* Live watts */
-"Charging now (~%@ W in)" = "Cargando ahora (~%@ W de entrada)";
-"Drawing now: %@ watts" = "Consumo ahora: %@ vatios";
+"Battery charging: ~%@ W" = "Batería cargando: ~%@ W";
+"Battery draw: ~%@ W" = "Consumo de batería: ~%@ W";
 
 /* Battery life */
 "%lld%% · charging — full in %@" = "%1$lld %% · cargando — completo en %2$@";
@@ -73,14 +76,25 @@
 "battery %lld%% → %lld%%" = "batería %1$lld %% → %2$lld %%";
 
 /* Compare */
-"Compared to the previous %@" = "Comparado con %@ anterior";
+"Compared with %@" = "Comparado con %@";
+"yesterday" = "ayer";
+"Need a bit more data to compare this app with the previous period" = "Se necesitan más datos para comparar esta app con el período anterior";
 "Need a bit more data to compare with previous period" = "Se necesitan más datos para comparar con el período anterior";
-"%lld%% less battery used than the previous %@" = "Usaste %1$lld %% menos batería que el %2$@ anterior";
-"%lld%% more battery used than the previous %@" = "Usaste %1$lld %% más batería que el %2$@ anterior";
-"Similar to the previous %@ (%lld%% difference)" = "Similar al %1$@ anterior (%2$lld %% de diferencia)";
+"%lld%% less app energy than %@" = "%1$lld %% menos de energía de apps que %2$@";
+"%lld%% more app energy than %@" = "%1$lld %% más de energía de apps que %2$@";
+"Similar app energy to %@ (%lld%% difference)" = "Energía de apps similar a %1$@ (diferencia del %2$lld %%)";
+"the previous hour" = "la hora anterior";
+"the previous 6 hours" = "las 6 horas anteriores";
+"the previous 24 hours" = "las 24 horas anteriores";
+"the previous week" = "la semana anterior";
+"the previous month" = "el mes anterior";
 
 /* Tip card */
-"You're on battery — %@ is using %lld%% of your battery load" = "Estás con batería — %1$@ está usando el %2$lld %% de la carga";
+"You're on battery — %@ is using %lld%% of app energy" = "Estás con batería — %1$@ usa el %2$lld %% de la energía de las apps";
+"10×+ usual" = "10×+ de lo habitual";
+"%.0f× usual" = "%.0f× de lo habitual";
+"Could not read data: %@" = "No se pudieron leer los datos: %@";
+"Could not read details: %@" = "No se pudieron leer los detalles: %@";
 "If it doesn't need to run in the background while on battery, consider quitting it." = "Si no necesita ejecutarse en segundo plano con batería, considera cerrarla.";
 
 /* Narrative */
@@ -94,7 +108,11 @@
 "System" = "Sistema";
 
 /* Summary cards */
-"Battery share" = "Cuota de batería";
+"Energy share" = "Cuota de energía";
+"Processor energy" = "Energía del procesador";
+"Native macOS processor/task energy estimate; not total battery energy." = "Estimación nativa de macOS de la energía del procesador/tarea; no es el consumo total de batería.";
+"Share of battery-only app energy" = "Cuota de energía de apps con batería";
+"Share of all app energy" = "Cuota de energía de todas las apps";
 "CPU time" = "Tiempo de CPU";
 "Wakeups" = "Despertares";
 
@@ -108,6 +126,23 @@
 "plugged in" = "enchufado";
 "Top consumers" = "Mayores consumidores";
 "No data." = "Sin datos.";
+
+/* Sidebar chart guide */
+"App activity" = "Actividad de las apps";
+"earlier" = "antes";
+"now" = "ahora";
+"How to read app activity" = "Cómo leer la actividad de las apps";
+"Each mini graph shows this app's processor-energy pattern across the selected time range." = "Cada mini gráfico muestra el patrón de energía del procesador de esta app durante el periodo seleccionado.";
+"Left = earlier" = "Izquierda = antes";
+"The graph runs from the start of the selected range to now." = "El gráfico va desde el inicio del periodo seleccionado hasta ahora.";
+"Taller = more energy" = "Más alto = más energía";
+"A peak marks a busier period for that app." = "Un pico indica un periodo de mayor actividad para esa app.";
+"Flat = little or no activity" = "Plano = poca o ninguna actividad";
+"No visible peak means little recorded app activity in that period." = "La ausencia de picos visibles indica poca actividad registrada de la app en ese periodo.";
+"Use the percentage and High / Medium / Low badge to compare apps. Each graph is scaled to that app's own peak, so compare rows by percentage and badge—not by graph height." = "Compara las apps mediante el porcentaje y la insignia Alta / Media / Baja. Cada gráfico se escala según el propio pico de la app; compara las filas por porcentaje e insignia, no por la altura del gráfico.";
+"The range and On battery only filter in the toolbar change what the graphs include." = "El periodo y el filtro Solo con batería de la barra de herramientas cambian lo que muestran los gráficos.";
+"Change from previous period" = "Cambio respecto al período anterior";
+"App activity over time — left is earlier, right is now; taller means more energy in that period." = "Actividad de las apps a lo largo del tiempo — antes a la izquierda, ahora a la derecha; más alto significa más energía en ese periodo.";
 
 /* Refresh ring */
 "Live watts · next update in %ds · click to refresh now" = "Vatios en vivo · próxima actualización en %ds · haz clic para actualizar";
@@ -151,7 +186,6 @@
 "Open error log" = "Abrir registro de errores";
 "Open data folder" = "Abrir carpeta de datos";
 "Diagnostics" = "Diagnóstico";
-"Calibration" = "Calibración";
 "Copy command" = "Copiar comando";
 "Remove background tracking entirely" = "Eliminar seguimiento en segundo plano";
 "Advanced" = "Avanzado";
@@ -161,7 +195,6 @@
 "Checks every running app on your Mac once per minute." = "Comprueba todas las apps de tu Mac cada minuto.";
 "Tells you which app drained your battery — looking back, not just now." = "Te dice qué app consumió tu batería — mirando atrás, no sólo ahora.";
 "Your data stays on this Mac. Nothing is sent over the network." = "Tus datos se quedan en este Mac. No se envía nada por la red.";
-"Uses almost no battery itself (~1-2 joules per hour)." = "Apenas usa batería (~1-2 julios por hora).";
 "Background tracking enabled." = "Seguimiento activado.";
 "Close" = "Cerrar";
 "Try again" = "Reintentar";

@@ -4,6 +4,7 @@ import OpenMacBatteryCore
 
 @main
 struct OpenMacBatteryApp: App {
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var model = AppModel()
     @State private var showOnboarding: Bool = !DaemonInstaller.isInstalled
 
@@ -26,8 +27,12 @@ struct OpenMacBatteryApp: App {
         Window("OpenMacBattery", id: "main") {
             ContentView()
                 .environmentObject(model)
+                .environmentObject(model.live)
                 .frame(minWidth: 900, minHeight: 600)
                 .onAppear { model.refreshNow() }
+                .onChange(of: scenePhase) { _, phase in
+                    model.setLiveMonitoring(phase == .active)
+                }
                 .sheet(isPresented: $showOnboarding) {
                     OnboardingView(isPresented: $showOnboarding)
                 }
@@ -40,6 +45,7 @@ struct OpenMacBatteryApp: App {
             }
             CommandGroup(replacing: .appInfo) {
                 Button("About OpenMacBattery") { AboutPanel.show() }
+                SettingsMenuItem()
                 Divider()
                 BatteryDetailsWindowOpener()
                 LanguageMenuItem()
@@ -60,14 +66,28 @@ struct OpenMacBatteryApp: App {
         .windowResizability(.contentSize)
 
         Window("Battery Details", id: "batteryDetails") {
-            BatteryDetailsView(compact: false)
-                .environmentObject(model)
+            BatteryDetailsView(
+                compact: false,
+                live: model.live,
+                refresh: { model.refreshLiveWatts() }
+            )
         }
         .windowResizability(.contentSize)
     }
 }
 
-/// CommandGroup içinden SwiftUI'nin openWindow Environment'ını kullanmak için ufak bir View.
+struct SettingsMenuItem: View {
+    @Environment(\.openSettings) private var openSettings
+
+    var body: some View {
+        Button("Settings…") {
+            openSettings()
+        }
+        .keyboardShortcut(",", modifiers: .command)
+    }
+}
+
+/// Menu command item that opens the help window.
 struct HelpMenuItem: View {
     @Environment(\.openWindow) private var openWindow
     var body: some View {

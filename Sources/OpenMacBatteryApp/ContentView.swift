@@ -46,20 +46,17 @@ struct MainToolbar: ToolbarContent {
             Menu {
                 Toggle("Show system services", isOn: $model.showSystem)
                 Divider()
-                Button("Settings…") {
-                    NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
-                }
-                .keyboardShortcut(",", modifiers: .command)
+                SettingsMenuItem()
             } label: {
                 Image(systemName: "slider.horizontal.3")
             }
             .help("Display options and settings")
         }
         ToolbarItem(placement: .primaryAction) {
-            BatteryDetailsToolbarButton(model: model)
+            BatteryDetailsToolbarButton(live: model.live, refresh: { model.refreshLiveWatts() })
         }
         ToolbarItem(placement: .primaryAction) {
-            RefreshRingButton(model: model, cycleSec: 15)
+            RefreshRingButton(model: model)
         }
     }
 }
@@ -71,14 +68,7 @@ struct SidebarView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text(String(format: NSLocalizedString("%lld apps", comment: ""), model.apps.count))
-                    .font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Text(model.range.displayName).font(.caption).foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
+            SidebarHeader()
             Divider()
 
             if model.apps.isEmpty {
@@ -88,6 +78,7 @@ struct SidebarView: View {
                     ForEach(model.apps) { app in
                         AppRowView(app: app,
                                    percent: model.sharePercent(of: app),
+                                   comparison: model.comparison(of: app),
                                    sparkline: model.sparklines[app.id] ?? [],
                                    anomaly: model.anomalies[app.id])
                             .tag(app.id)
@@ -98,6 +89,97 @@ struct SidebarView: View {
 
             Divider()
             StatsFooter()
+        }
+    }
+}
+
+struct SidebarHeader: View {
+    @EnvironmentObject var model: AppModel
+    @State private var showGuide = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(String(format: NSLocalizedString("%lld apps", comment: ""), model.apps.count))
+                    .font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Text(model.range.displayName).font(.caption).foregroundStyle(.secondary)
+            }
+            Text(model.onBattery ? "Share of battery-only app energy" : "Share of all app energy")
+                .font(.caption2).foregroundStyle(.secondary)
+            HStack(spacing: 5) {
+                Image(systemName: "chart.xyaxis.line")
+                Text("App activity")
+                Spacer(minLength: 4)
+                Text("earlier")
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 8, weight: .semibold))
+                Text("now")
+                Button {
+                    showGuide.toggle()
+                } label: {
+                    Image(systemName: "info.circle")
+                }
+                .buttonStyle(.borderless)
+                .help("How to read app activity")
+                .popover(isPresented: $showGuide, arrowEdge: .top) {
+                    SidebarChartGuide()
+                }
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+    }
+}
+
+struct SidebarChartGuide: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("How to read app activity", systemImage: "chart.xyaxis.line")
+                .font(.headline)
+
+            Text("Each mini graph shows this app's processor-energy pattern across the selected time range.")
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+
+            VStack(alignment: .leading, spacing: 8) {
+                guideRow("Left = earlier", description: "The graph runs from the start of the selected range to now.", systemImage: "arrow.left")
+                guideRow("Taller = more energy", description: "A peak marks a busier period for that app.", systemImage: "chart.bar.fill")
+                guideRow("Flat = little or no activity", description: "No visible peak means little recorded app activity in that period.", systemImage: "minus")
+            }
+
+            Divider()
+
+            Text("Use the percentage and High / Medium / Low badge to compare apps. Each graph is scaled to that app's own peak, so compare rows by percentage and badge—not by graph height.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text("The range and On battery only filter in the toolbar change what the graphs include.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .frame(width: 300, alignment: .leading)
+    }
+
+    private func guideRow(_ title: LocalizedStringKey,
+                         description: LocalizedStringKey,
+                         systemImage: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: systemImage)
+                .frame(width: 16)
+                .foregroundStyle(Color.accentColor)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.caption).fontWeight(.medium)
+                Text(description)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }
@@ -126,7 +208,8 @@ struct EmptySidebar: View {
 }
 
 struct BatteryDetailsToolbarButton: View {
-    @ObservedObject var model: AppModel
+    @ObservedObject var live: LiveState
+    let refresh: () -> Void
     @State private var showPopover: Bool = false
 
     var body: some View {
@@ -136,7 +219,7 @@ struct BatteryDetailsToolbarButton: View {
             HStack(spacing: 4) {
                 Image(systemName: iconName)
                     .foregroundStyle(iconColor)
-                if let s = model.batterySnapshot {
+                if let s = live.batterySnapshot {
                     Text("\(s.percent)%")
                         .font(.system(size: 12, weight: .medium))
                         .monospacedDigit()
@@ -148,13 +231,12 @@ struct BatteryDetailsToolbarButton: View {
         }
         .help("Battery details (⌥⌘B)")
         .popover(isPresented: $showPopover, arrowEdge: .bottom) {
-            BatteryDetailsView(compact: true)
-                .environmentObject(model)
+            BatteryDetailsView(compact: true, live: live, refresh: refresh)
         }
     }
 
     private var iconName: String {
-        guard let s = model.batterySnapshot else { return "battery.0" }
+        guard let s = live.batterySnapshot else { return "battery.0" }
         if s.isCharging { return "battery.100.bolt" }
         if s.percent >= 75 { return "battery.100" }
         if s.percent >= 50 { return "battery.75" }
@@ -163,7 +245,7 @@ struct BatteryDetailsToolbarButton: View {
         return "battery.0"
     }
     private var iconColor: Color {
-        guard let s = model.batterySnapshot else { return .secondary }
+        guard let s = live.batterySnapshot else { return .secondary }
         if s.isCharging { return .blue }
         if s.percent <= 10 { return .red }
         if s.percent <= 25 { return .orange }
@@ -174,6 +256,7 @@ struct BatteryDetailsToolbarButton: View {
 struct AppRowView: View {
     let app: GroupedApp
     let percent: Double
+    let comparison: PeriodCompare?
     let sparkline: [Double]
     let anomaly: AppAnomaly?
 
@@ -202,6 +285,12 @@ struct AppRowView: View {
                     Text(percent < 0.1 ? "<0.1%" : String(format: "%.1f%%", percent))
                         .font(.system(size: 11, design: .monospaced))
                         .foregroundStyle(.secondary)
+                    if let delta = comparison?.deltaPercent {
+                        Text(String(format: "%+.0f%%", delta))
+                            .font(.system(size: 10, design: .monospaced))
+                            .foregroundStyle(delta < 0 ? .green : .orange)
+                            .help("Change from previous period")
+                    }
                     if let an = anomaly {
                         Text(an.label)
                             .font(.system(size: 10))
@@ -293,28 +382,45 @@ struct Sparkline: View {
             let maxV = max(values.max() ?? 0, 1)
             let n = max(values.count, 1)
             let stepX = geo.size.width / CGFloat(max(n - 1, 1))
+            let yPosition: (Double) -> CGFloat = { value in
+                geo.size.height - CGFloat(min(1, max(0, value) / maxV)) * geo.size.height
+            }
+
+            Path { path in
+                path.move(to: CGPoint(x: 0, y: geo.size.height - 0.5))
+                path.addLine(to: CGPoint(x: geo.size.width, y: geo.size.height - 0.5))
+            }
+            .stroke(Color.secondary.opacity(0.22), style: StrokeStyle(lineWidth: 0.5, dash: [2, 2]))
+
             Path { path in
                 for (i, v) in values.enumerated() {
                     let x = CGFloat(i) * stepX
-                    let y = geo.size.height - CGFloat(v / maxV) * geo.size.height
+                    let y = yPosition(v)
                     if i == 0 { path.move(to: CGPoint(x: x, y: y)) }
                     else { path.addLine(to: CGPoint(x: x, y: y)) }
                 }
             }
-            .stroke(color.opacity(0.85), style: StrokeStyle(lineWidth: 1.2, lineCap: .round, lineJoin: .round))
+            .stroke(color.opacity(0.9), style: StrokeStyle(lineWidth: 1.4, lineCap: .round, lineJoin: .round))
+
             Path { path in
                 guard !values.isEmpty else { return }
                 path.move(to: CGPoint(x: 0, y: geo.size.height))
                 for (i, v) in values.enumerated() {
                     let x = CGFloat(i) * stepX
-                    let y = geo.size.height - CGFloat(v / maxV) * geo.size.height
-                    path.addLine(to: CGPoint(x: x, y: y))
+                    path.addLine(to: CGPoint(x: x, y: yPosition(v)))
                 }
                 path.addLine(to: CGPoint(x: geo.size.width, y: geo.size.height))
                 path.closeSubpath()
             }
             .fill(color.opacity(0.18))
         }
+        .padding(2)
+        .background(RoundedRectangle(cornerRadius: 3).fill(color.opacity(0.05)))
+        .overlay {
+            RoundedRectangle(cornerRadius: 3)
+                .stroke(color.opacity(0.18), lineWidth: 0.5)
+        }
+        .help("App activity over time — left is earlier, right is now; taller means more energy in that period.")
     }
 }
 
@@ -391,12 +497,17 @@ struct DetailView: View {
         } else if let id = model.selectedAppId,
                   let app = model.apps.first(where: { $0.id == id }) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    LiveWattCard()
-                    BatteryLifeCard()
+                LazyVStack(alignment: .leading, spacing: 16) {
+                    LiveWattCard(apps: model.apps, live: model.live)
+                    BatteryLifeCard(avgWatts1h: model.avgWatts1h,
+                                    adjustedRemainingMin: model.adjustedRemainingMin,
+                                    live: model.live)
                     HeroCard()
                     CompareCard()
-                    OnBatteryTipCard(app: app)
+                    OnBatteryTipCard(app: app,
+                                     onBattery: model.onBattery,
+                                     sharePercent: model.sharePercent(of: app),
+                                     live: model.live)
                     AppHeader(app: app)
                     SummaryCards(app: app)
                     NarrativeCard(app: app)
@@ -413,10 +524,11 @@ struct DetailView: View {
 }
 
 struct LiveWattCard: View {
-    @EnvironmentObject var model: AppModel
+    let apps: [GroupedApp]
+    @ObservedObject var live: LiveState
 
     var body: some View {
-        if let r = model.liveWatts {
+        if let r = live.liveWatts {
             HStack(spacing: 14) {
                 ZStack {
                     Circle()
@@ -436,6 +548,19 @@ struct LiveWattCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(headline).font(.headline)
                     Text(subtext).font(.caption).foregroundStyle(.secondary)
+                    if let displayWatts = live.displayPowerWatts {
+                        Text(String(format: NSLocalizedString("Display (estimated): %.1f W", comment: ""), displayWatts))
+                            .font(.caption2).foregroundStyle(.secondary)
+                    }
+                    if let brightness = live.displayBrightnessPercent {
+                        Text(String(format: NSLocalizedString("Brightness: %d%%", comment: ""), brightness))
+                            .font(.caption2).foregroundStyle(.secondary)
+                    }
+                    if let adapterWatts = live.batterySnapshot?.adapterWatts,
+                       live.batterySnapshot?.externalConnected == true {
+                        Text(String(format: NSLocalizedString("Adapter: %d W", comment: ""), adapterWatts))
+                            .font(.caption2).foregroundStyle(.secondary)
+                    }
                 }
                 Spacer()
                 if !top3.isEmpty {
@@ -457,43 +582,45 @@ struct LiveWattCard: View {
     }
 
     private var color: Color {
-        guard let r = model.liveWatts else { return .accentColor }
+        guard let r = live.liveWatts else { return .accentColor }
         if r.isCharging { return .blue }
         if r.watts > 15 { return .red }
         if r.watts > 7 { return .orange }
         return .green
     }
     private var headline: String {
-        guard let r = model.liveWatts else { return "" }
+        guard let r = live.liveWatts else { return "" }
         let watts = String(format: "%.1f", r.watts)
         if r.isCharging {
-            return String(format: NSLocalizedString("Charging now (~%@ W in)", comment: ""), watts)
+            return String(format: NSLocalizedString("Battery charging: ~%@ W", comment: ""), watts)
         }
-        return String(format: NSLocalizedString("Drawing now: %@ watts", comment: ""), watts)
+        return String(format: NSLocalizedString("Battery draw: ~%@ W", comment: ""), watts)
     }
     private var subtext: String {
-        guard let r = model.liveWatts else { return "" }
+        guard let r = live.liveWatts else { return "" }
         return "\(r.amperage_mA) mA · \(String(format: "%.2f", Double(r.voltage_mV)/1000)) V"
     }
     private var top3: [(String, String, Double)] {
-        let sorted = model.liveAppWatts
+        let sorted = live.liveAppWatts
             .filter { $0.value >= 0.1 }
             .sorted(by: { $0.value > $1.value })
             .prefix(3)
         return sorted.compactMap { (id, w) in
-            guard let app = model.apps.first(where: { $0.id == id }) else { return nil }
+            guard let app = apps.first(where: { $0.id == id }) else { return nil }
             return (id, app.displayName, w)
         }
     }
 }
 
 struct BatteryLifeCard: View {
-    @EnvironmentObject var model: AppModel
+    let avgWatts1h: Double?
+    let adjustedRemainingMin: Int?
+    @ObservedObject var live: LiveState
 
     var body: some View {
-        if let snap = model.batterySnapshot {
+        if let snap = live.batterySnapshot {
             HStack(spacing: 16) {
-                BatteryGlyph(percent: snap.percent, isCharging: snap.isCharging || snap.externalConnected)
+                BatteryGlyph(percent: snap.percent, isCharging: snap.isCharging)
                     .frame(width: 56, height: 30)
 
                 VStack(alignment: .leading, spacing: 3) {
@@ -533,37 +660,48 @@ struct BatteryLifeCard: View {
 
     private func headline(snap: BatterySnapshot) -> String {
         if snap.isCharging {
+            if let limit = snap.chargeLimitPercent, limit < 100 {
+                if let m = snap.macOsTimeRemainingMin, m > 0 {
+                    return String(format: NSLocalizedString("%lld%% · charging to %lld%% in %@", comment: ""), snap.percent, limit, formatMinutes(m))
+                }
+                return String(format: NSLocalizedString("%lld%% · charging to %lld%%", comment: ""), snap.percent, limit)
+            }
             if let m = snap.macOsTimeRemainingMin, m > 0 {
                 return String(format: NSLocalizedString("%lld%% · charging — full in %@", comment: ""), snap.percent, formatMinutes(m))
             }
             return String(format: NSLocalizedString("%lld%% · charging", comment: ""), snap.percent)
         }
         if snap.externalConnected {
+            if let limit = snap.chargeLimitPercent,
+               !snap.isCharging, snap.percent >= limit - 1 {
+                return String(format: NSLocalizedString("%lld%% · charge limit reached", comment: ""), snap.percent)
+            }
             return String(format: NSLocalizedString("%lld%% · plugged in (not charging)", comment: ""), snap.percent)
         }
-        let ourEstimateMin: Int?
-        if let w = model.avgWatts1h, w > 0.5 {
-            let hours = snap.remainingWh / w
-            ourEstimateMin = Int(hours * 60)
-        } else if let live = model.liveWatts, live.watts > 0.5, !live.isCharging {
-            let hours = snap.remainingWh / live.watts
-            ourEstimateMin = Int(hours * 60)
-        } else {
-            ourEstimateMin = nil
+        if let adjusted = adjustedRemainingMin, adjusted > 0 {
+            return String(format: NSLocalizedString("%lld%% · ~%@ remaining", comment: ""), snap.percent, formatMinutes(adjusted))
         }
-        if let m = ourEstimateMin {
-            return String(format: NSLocalizedString("%lld%% · ~%@ of battery left", comment: ""), snap.percent, formatMinutes(m))
+        if let m = snap.macOsTimeRemainingMin, m > 0 {
+            return String(format: NSLocalizedString("%lld%% · %@ remaining", comment: ""), snap.percent, formatMinutes(m))
         }
         return String(format: NSLocalizedString("%lld%% · on battery", comment: ""), snap.percent)
     }
 
     private func subtext(snap: BatterySnapshot) -> String? {
         var parts: [String] = []
-        if !snap.isCharging, let w = model.avgWatts1h {
+        if !snap.isCharging, let w = avgWatts1h {
             parts.append(String(format: NSLocalizedString("Last hour avg: %.1f W", comment: ""), w))
         }
-        if !snap.isCharging, let m = snap.macOsTimeRemainingMin, m > 0 {
-            parts.append(String(format: NSLocalizedString("macOS estimate: %@", comment: ""), formatMinutes(m)))
+        if let adjusted = adjustedRemainingMin,
+           let system = snap.macOsTimeRemainingMin,
+           adjusted != system {
+            parts.append(String(format: NSLocalizedString("macOS estimate: %@", comment: ""), formatMinutes(system)))
+        }
+        if let limit = snap.chargeLimitPercent {
+            parts.append(String(format: NSLocalizedString("Charge limit: %d%%", comment: ""), limit))
+        }
+        if snap.externalConnected, let watts = snap.adapterWatts {
+            parts.append(String(format: NSLocalizedString("Adapter: %d W", comment: ""), watts))
         }
         parts.append("\(String(format: "%.1f", snap.remainingWh)) / \(String(format: "%.1f", snap.fullWh)) Wh")
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
@@ -708,26 +846,28 @@ struct HeroCard: View {
 struct CompareCard: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
-        if let delta = model.compare.deltaPercent {
+        if let app = selectedApp,
+           let comparison = model.comparison(of: app),
+           let delta = comparison.deltaPercent {
             HStack(spacing: 12) {
                 Image(systemName: delta < 0 ? "arrow.down.circle.fill" : "arrow.up.circle.fill")
                     .font(.title2)
                     .foregroundStyle(delta < 0 ? .green : .orange)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(headline(delta: delta))
+                    Text(headline(app: app, delta: delta))
                         .font(.system(size: 13, weight: .medium))
-                    Text(String(format: NSLocalizedString("Compared to the previous %@", comment: ""), NSLocalizedString(model.range.displayKey, comment: "")))
+                    Text(String(format: NSLocalizedString("Compared with %@", comment: ""), NSLocalizedString(model.range.previousPeriodKey, comment: "")))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
             }
             .padding(12)
             .background(RoundedRectangle(cornerRadius: 8).fill(.background.secondary))
-        } else if !model.compare.hasPrevious && model.stats.sampleCount > 0 {
+        } else if model.stats.sampleCount > 0 {
             HStack(spacing: 12) {
                 Image(systemName: "calendar.badge.clock")
                     .font(.title3).foregroundStyle(.secondary)
-                Text("Need a bit more data to compare with previous period")
+                Text("Need a bit more data to compare this app with the previous period")
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
             }
@@ -735,22 +875,32 @@ struct CompareCard: View {
             .background(RoundedRectangle(cornerRadius: 8).fill(.background.secondary.opacity(0.5)))
         }
     }
-    private func headline(delta: Double) -> String {
+
+    private var selectedApp: GroupedApp? {
+        guard let id = model.selectedAppId else { return nil }
+        return model.apps.first { $0.id == id }
+    }
+
+    private func headline(app: GroupedApp, delta: Double) -> String {
         let absVal = Int(delta.magnitude.rounded())
-        let cmp = NSLocalizedString(model.range.displayKey, comment: "")
+        let period = NSLocalizedString(model.range.previousPeriodKey, comment: "")
+        let detail: String
         if delta < -5 {
-            return String(format: NSLocalizedString("%lld%% less battery used than the previous %@", comment: ""), absVal, cmp)
+            detail = String(format: NSLocalizedString("%lld%% less app energy than %@", comment: ""), absVal, period)
+        } else if delta > 5 {
+            detail = String(format: NSLocalizedString("%lld%% more app energy than %@", comment: ""), absVal, period)
+        } else {
+            detail = String(format: NSLocalizedString("Similar app energy to %@ (%lld%% difference)", comment: ""), period, absVal)
         }
-        if delta > 5 {
-            return String(format: NSLocalizedString("%lld%% more battery used than the previous %@", comment: ""), absVal, cmp)
-        }
-        return String(format: NSLocalizedString("Similar to the previous %@ (%lld%% difference)", comment: ""), cmp, absVal)
+        return "\(app.displayName): \(detail)"
     }
 }
 
 struct OnBatteryTipCard: View {
     let app: GroupedApp
-    @EnvironmentObject var model: AppModel
+    let onBattery: Bool
+    let sharePercent: Double
+    @ObservedObject var live: LiveState
     var body: some View {
         if shouldShow {
             HStack(spacing: 12) {
@@ -778,16 +928,16 @@ struct OnBatteryTipCard: View {
         }
     }
     private var isOnBatteryNow: Bool {
-        guard let recent = model.batteryTimeline.last else { return false }
-        return recent.onBattery
+        guard let snapshot = live.batterySnapshot else { return false }
+        return !snapshot.isCharging && !snapshot.externalConnected
     }
     private var shouldShow: Bool {
-        guard isOnBatteryNow else { return false }
+        guard isOnBatteryNow, onBattery else { return false }
         return app.level == .high && !app.isSystem
     }
     private var headline: String {
-        let p = Int(model.sharePercent(of: app).rounded())
-        return String(format: NSLocalizedString("You're on battery — %@ is using %lld%% of your battery load", comment: ""), app.displayName, p)
+        let p = Int(sharePercent.rounded())
+        return String(format: NSLocalizedString("You're on battery — %@ is using %lld%% of app energy", comment: ""), app.displayName, p)
     }
 }
 
@@ -884,7 +1034,9 @@ struct SummaryCards: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
         HStack(spacing: 12) {
-            StatCard(label: "Battery share", value: shareString, accent: Color(app.level.color))
+            StatCard(label: "Energy share", value: shareString, accent: Color(app.level.color))
+            StatCard(label: "Processor energy", value: processorEnergy)
+                .help("Native macOS processor/task energy estimate; not total battery energy.")
             StatCard(label: "CPU time", value: EnergyFormatter.formatCpuNs(app.cpuNs))
             StatCard(label: "Wakeups", value: EnergyFormatter.formatCount(app.wakeups))
             StatCard(label: "Range", value: rangeText)
@@ -894,6 +1046,10 @@ struct SummaryCards: View {
         let p = model.sharePercent(of: app)
         if p < 0.1 { return "<0.1%" }
         return String(format: "%.1f%%", p)
+    }
+    private var processorEnergy: String {
+        guard let factor = model.stats.calibrationFactor else { return "—" }
+        return EnergyFormatter.format(rawEnergy: app.energyRaw, factor: factor)
     }
     private var rangeText: String {
         NSLocalizedString(model.range.displayKey, comment: "")
@@ -944,8 +1100,15 @@ struct EnergyTimelineCard: View {
             }
         }
     }
-    private var rangeEnd: Date { Date() }
-    private var rangeStart: Date { Date().addingTimeInterval(-Double(model.range.seconds)) }
+    private var selectedDateRange: DateRange {
+        model.range.dateRange(now: model.lastRefresh)
+    }
+    private var rangeStart: Date {
+        Date(timeIntervalSince1970: TimeInterval(selectedDateRange.from))
+    }
+    private var rangeEnd: Date {
+        Date(timeIntervalSince1970: TimeInterval(selectedDateRange.to))
+    }
 }
 
 struct BatteryTimelineCard: View {
@@ -993,8 +1156,15 @@ struct BatteryTimelineCard: View {
             }
         }
     }
-    private var rangeEnd: Date { Date() }
-    private var rangeStart: Date { Date().addingTimeInterval(-Double(model.range.seconds)) }
+    private var selectedDateRange: DateRange {
+        model.range.dateRange(now: model.lastRefresh)
+    }
+    private var rangeStart: Date {
+        Date(timeIntervalSince1970: TimeInterval(selectedDateRange.from))
+    }
+    private var rangeEnd: Date {
+        Date(timeIntervalSince1970: TimeInterval(selectedDateRange.to))
+    }
 }
 
 struct TopBarCard: View {

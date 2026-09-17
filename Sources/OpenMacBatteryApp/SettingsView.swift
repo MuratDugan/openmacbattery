@@ -52,26 +52,6 @@ struct SettingsView: View {
             }
 
             Section {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Calibration")
-                        .font(.headline)
-                    Text("To convert to real joules, run a one-time 5-minute comparison against Apple's powermetrics. Requires sudo, run from Terminal:")
-                        .font(.caption).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("openmacbattery calibrate --duration 300")
-                        .font(.system(.caption, design: .monospaced))
-                        .padding(6)
-                        .background(RoundedRectangle(cornerRadius: 4).fill(.background.tertiary))
-                    Button("Copy command") {
-                        let pb = NSPasteboard.general
-                        pb.clearContents()
-                        pb.setString("\(embeddedCLIPath()) calibrate --duration 300", forType: .string)
-                    }
-                    .controlSize(.small)
-                }
-            }
-
-            Section {
                 Button(role: .destructive) {
                     DaemonInstaller.uninstall()
                     daemonRunning = false
@@ -84,7 +64,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 520, height: 480)
+        .frame(width: 520, height: 400)
         .onAppear { daemonRunning = DaemonInstaller.isRunning() }
     }
 
