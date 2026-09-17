@@ -7,7 +7,7 @@
 #
 # Usage:
 #   ./scripts/make-dmg.sh           # uses version from Info.plist
-#   ./scripts/make-dmg.sh 0.2.1     # override version
+#   ./scripts/make-dmg.sh 0.2.2     # override version
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
